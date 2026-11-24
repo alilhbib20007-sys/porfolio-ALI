@@ -1,0 +1,126 @@
+<blockquote>
+<p><strong>Exécuté sur MySQL :</strong> MySQL 8.0.44 (serveur de test local), base <code>atelier7_evenements</code>, <strong>0 erreur inattendue</strong> (les seules erreurs affichées sont les refus volontaires des tests). Fichiers : <a href="/files/m203/ateliers-5-6-7.sql">script SQL complet</a> · <a href="/files/m203/ateliers-5-6-7-resultats.txt">résultats bruts de MySQL</a>.</p>
+</blockquote>
+<p><strong>Contexte (EFF, Dossier 1, 12 pts) :</strong> la société <strong>AdvancedEventSolutions</strong> organise des séminaires animés par des experts ; des participants s'y inscrivent.</p>
+<h2 id="schema-relationnel">Schéma relationnel</h2>
+<pre class="text"><code>Experts (id, nomExp, prenomExp, telExp, specialiteExp, emailExp)
+Evenements (id, theme, date_debut, date_fin, description, cout_journalier, #expert_id)
+Ateliers (id, nomAtelier, descriptionAtelier, #evenement_id)
+Participants (id, nomPart, prenomPart, sexePart, telPart, emailPart)
+Inscriptions (id, dateInscription, statutInscription, #participant_id, #evenement_id)</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> Evenements (</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    id              <span class="dt">INT</span> <span class="kw">AUTO_INCREMENT</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    theme           <span class="dt">VARCHAR</span>(<span class="dv">100</span>) <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    date_debut      <span class="dt">DATE</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    date_fin        <span class="dt">DATE</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    description     <span class="dt">VARCHAR</span>(<span class="dv">255</span>),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    cout_journalier <span class="dt">DECIMAL</span>(<span class="dv">10</span>,<span class="dv">2</span>) <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    expert_id       <span class="dt">INT</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (expert_id) <span class="kw">REFERENCES</span> Experts(id)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>);</span></code></pre></div>
+<p>Données de test : 3 experts, 4 événements et 3 participants (voir le script complet).</p>
+<h2 id="q1-procedure-ajouter-evenement">Q1 : procédure ajouter_evenement (4 pts)</h2>
+<p><em>Insérer un nouvel événement en vérifiant l'existence de l'expert qui l'assure.</em></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">PROCEDURE</span> ajouter_evenement(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">IN</span> p_theme           <span class="dt">VARCHAR</span>(<span class="dv">100</span>),</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">IN</span> p_date_debut      <span class="dt">DATE</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">IN</span> p_date_fin        <span class="dt">DATE</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">IN</span> p_description     <span class="dt">VARCHAR</span>(<span class="dv">255</span>),</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">IN</span> p_cout_journalier <span class="dt">DECIMAL</span>(<span class="dv">10</span>,<span class="dv">2</span>),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">IN</span> p_expert_id       <span class="dt">INT</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">IF</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> (<span class="kw">SELECT</span> <span class="dv">1</span> <span class="kw">FROM</span> Experts <span class="kw">WHERE</span> id <span class="op">=</span> p_expert_id) <span class="cf">THEN</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">SIGNAL</span> <span class="kw">SQLSTATE</span> <span class="st">&#39;45000&#39;</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            <span class="kw">SET</span> <span class="kw">MESSAGE_TEXT</span> <span class="op">=</span> <span class="st">&#39;Erreur : cet expert n&#39;&#39;existe pas, événement non ajouté.&#39;</span>;</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">INSERT</span> <span class="kw">INTO</span> Evenements (theme, date_debut, date_fin, description, cout_journalier, expert_id)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">VALUES</span> (p_theme, p_date_debut, p_date_fin, p_description, p_cout_journalier, p_expert_id);</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="kw">CONCAT</span>(<span class="st">&#39;Événement n°&#39;</span>, <span class="fu">LAST_INSERT_ID</span>(), <span class="st">&#39; ajouté.&#39;</span>) <span class="kw">AS</span> message;</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<p><strong>Test 1</strong> : l'expert 2 existe, l'événement est ajouté.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CALL</span> ajouter_evenement(<span class="st">&#39;IA générative&#39;</span>, <span class="st">&#39;2026-09-21&#39;</span>, <span class="st">&#39;2026-09-23&#39;</span>, <span class="st">&#39;Prompts et API&#39;</span>, <span class="dv">2200.00</span>, <span class="dv">2</span>);</span></code></pre></div>
+<pre class="text"><code>+---------------------------+
+| message                   |
++---------------------------+
+| Événement n°5 ajouté.     |
++---------------------------+</code></pre>
+<p><strong>Test 2</strong> : l'expert 99 n'existe pas, rien n'est inséré.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CALL</span> ajouter_evenement(<span class="st">&#39;Big Data&#39;</span>, <span class="st">&#39;2026-10-05&#39;</span>, <span class="st">&#39;2026-10-06&#39;</span>, <span class="st">&#39;Hadoop et Spark&#39;</span>, <span class="dv">1500.00</span>, <span class="dv">99</span>);</span></code></pre></div>
+<pre class="text"><code>ERROR 1644 (45000): Erreur : cet expert n'existe pas, événement non ajouté.</code></pre>
+<pre class="text"><code>+----+---------------------------------+------------+------------+-----------------+-----------+
+| id | theme                           | date_debut | date_fin   | cout_journalier | expert_id |
++----+---------------------------------+------------+------------+-----------------+-----------+
+|  1 | Sécurité des applications web   | 2026-03-02 | 2026-03-04 |         2500.00 |         1 |
+|  2 | Tests d'intrusion               | 2026-05-11 | 2026-05-12 |         3000.00 |         1 |
+|  3 | Machine learning appliqué       | 2026-04-06 | 2026-04-10 |         2000.00 |         2 |
+|  4 | Déploiement cloud               | 2026-06-15 | 2026-06-15 |         1800.00 |         3 |
+|  5 | IA générative                   | 2026-09-21 | 2026-09-23 |         2200.00 |         2 |
++----+---------------------------------+------------+------------+-----------------+-----------+</code></pre>
+<p><code>SIGNAL</code> arrête la procédure : l'<code>INSERT</code> qui suit n'est jamais exécuté.</p>
+<h2 id="q2-fonction-cout-total-expert">Q2 : fonction cout_total_expert (4 pts)</h2>
+<p><em>Retourner le coût total de tous les événements d'un expert dont le nom et le prénom sont passés en paramètres.</em></p>
+<p>Coût d'un événement = <code>cout_journalier</code> × nombre de jours, date de début et date de fin incluses (<code>DATEDIFF + 1</code>).</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">FUNCTION</span> cout_total_expert(p_nom <span class="dt">VARCHAR</span>(<span class="dv">50</span>), p_prenom <span class="dt">VARCHAR</span>(<span class="dv">50</span>))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">RETURNS</span> <span class="dt">DECIMAL</span>(<span class="dv">12</span>,<span class="dv">2</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">READS</span> <span class="kw">SQL</span> <span class="kw">DATA</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">DECLARE</span> v_total <span class="dt">DECIMAL</span>(<span class="dv">12</span>,<span class="dv">2</span>);</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="fu">IFNULL</span>(<span class="fu">SUM</span>(e.cout_journalier <span class="op">*</span> (<span class="fu">DATEDIFF</span>(e.date_fin, e.date_debut) <span class="op">+</span> <span class="dv">1</span>)), <span class="dv">0</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">INTO</span> v_total</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FROM</span> Evenements e</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">JOIN</span> Experts x <span class="kw">ON</span> x.id <span class="op">=</span> e.expert_id</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">WHERE</span> x.nomExp <span class="op">=</span> p_nom <span class="kw">AND</span> x.prenomExp <span class="op">=</span> p_prenom;</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">RETURN</span> v_total;</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> cout_total_expert(<span class="st">&#39;Chraibi&#39;</span>, <span class="st">&#39;Mehdi&#39;</span>) <span class="kw">AS</span> chraibi_mehdi,</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>       cout_total_expert(<span class="st">&#39;Lahlou&#39;</span>, <span class="st">&#39;Imane&#39;</span>)  <span class="kw">AS</span> lahlou_imane,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>       cout_total_expert(<span class="st">&#39;Kettani&#39;</span>, <span class="st">&#39;Rachid&#39;</span>) <span class="kw">AS</span> kettani_rachid,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>       cout_total_expert(<span class="st">&#39;Inconnu&#39;</span>, <span class="st">&#39;X&#39;</span>)     <span class="kw">AS</span> expert_inconnu;</span></code></pre></div>
+<pre class="text"><code>+---------------+--------------+----------------+----------------+
+| chraibi_mehdi | lahlou_imane | kettani_rachid | expert_inconnu |
++---------------+--------------+----------------+----------------+
+|      13500.00 |     16600.00 |        1800.00 |           0.00 |
++---------------+--------------+----------------+----------------+</code></pre>
+<ul>
+<li>Chraibi : 2 500 × 3 jours + 3 000 × 2 jours = <strong>13 500</strong>.</li>
+<li>Lahlou : 2 000 × 5 jours + 2 200 × 3 jours = <strong>16 600</strong> (avec l'événement ajouté en Q1).</li>
+<li><code>IFNULL(…, 0)</code> retourne 0 pour un expert inconnu au lieu de <code>NULL</code>.</li>
+</ul>
+<h2 id="q3-trigger-pas-d-inscription-en-juillet">Q3 : trigger, pas d'inscription en juillet (4 pts)</h2>
+<p><em>Interdire l'inscription effectuée au cours du mois de juillet de l'année actuelle.</em></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TRIGGER</span> avant_insertion_inscription</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">BEFORE</span> <span class="kw">INSERT</span> <span class="kw">ON</span> Inscriptions</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="cf">FOR</span> <span class="kw">EACH</span> <span class="kw">ROW</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">IF</span> <span class="fu">MONTH</span>(NEW.dateInscription) <span class="op">=</span> <span class="dv">7</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>       <span class="kw">AND</span> <span class="fu">YEAR</span>(NEW.dateInscription) <span class="op">=</span> <span class="fu">YEAR</span>(<span class="fu">CURDATE</span>()) <span class="cf">THEN</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">SIGNAL</span> <span class="kw">SQLSTATE</span> <span class="st">&#39;45000&#39;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>            <span class="kw">SET</span> <span class="kw">MESSAGE_TEXT</span> <span class="op">=</span> <span class="st">&#39;Erreur : les inscriptions sont interdites en juillet de l&#39;&#39;année en cours.&#39;</span>;</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<p><strong>Test 2</strong> : une inscription datée du 15 juillet de l'année en cours est refusée.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> Inscriptions (dateInscription, statutInscription, participant_id, evenement_id)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">VALUES</span> (<span class="kw">CONCAT</span>(<span class="fu">YEAR</span>(<span class="fu">CURDATE</span>()), <span class="st">&#39;-07-15&#39;</span>), <span class="st">&#39;En attente&#39;</span>, <span class="dv">2</span>, <span class="dv">3</span>);</span></code></pre></div>
+<pre class="text"><code>ERROR 1644 (45000): Erreur : les inscriptions sont interdites en juillet de l'année en cours.</code></pre>
+<p>Les tests 1 (mars de cette année) et 3 (juillet de l'année dernière) sont acceptés :</p>
+<pre class="text"><code>+----+-----------------+-------------------+------------+---------------------------------+
+| id | dateInscription | statutInscription | prenomPart | theme                           |
++----+-----------------+-------------------+------------+---------------------------------+
+|  1 | 2026-03-01      | Confirmée         | Ali        | Sécurité des applications web   |
+|  2 | 2025-07-15      | Confirmée         | Anas       | Tests d'intrusion               |
++----+-----------------+-------------------+------------+---------------------------------+</code></pre>
+<ul>
+<li><code>BEFORE INSERT</code> : le contrôle a lieu avant l'écriture, la ligne refusée n'existe jamais.</li>
+<li><code>YEAR(CURDATE())</code> rend le trigger valable chaque année, sans date écrite en dur.</li>
+</ul>
+<h2 id="a-retenir">À retenir</h2>
+<ul>
+<li>Procédure = action (insertion contrôlée), fonction = valeur calculée, trigger = règle automatique.</li>
+<li>Les trois utilisent <code>SIGNAL SQLSTATE '45000'</code> ou un calcul SQL pour faire respecter les règles métier côté base.</li>
+</ul>

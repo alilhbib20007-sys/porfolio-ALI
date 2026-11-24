@@ -98,4 +98,19 @@ return [
         'description' => "Curseurs exécutés sur Aiven : lecture ligne par ligne, calcul des factures d'eau et attribution automatique d'une mention à chaque étudiant (Excellent, Bien, Passable, Insuffisant).",
         'tags'        => ['MySQL', 'Aiven', 'Curseurs', 'FETCH', 'HANDLER', 'LOOP'],
     ],
+    'm203-atelier-5-dossiers-fonciers' => [
+        'titre'       => 'Atelier 5 - Gestion des dossiers fonciers',
+        'description' => "Base des dossiers de terrains traités par des notaires : requête à double jointure sur une période, fonction avec NOT EXISTS et procédure avec GROUP BY / HAVING, testées avec plus de 600 dossiers générés par une requête récursive.",
+        'tags'        => ['MySQL', 'Jointures', 'Fonctions', 'Procédures', 'NOT EXISTS', 'HAVING'],
+    ],
+    'm203-atelier-6-triggers' => [
+        'titre'       => 'Atelier 6 - Les triggers (déclencheurs) en MySQL',
+        'description' => "Triggers BEFORE et AFTER : historique automatique des factures, blocage d'un deuxième compte courant avec SIGNAL SQLSTATE '45000' et journalisation des soldes avec OLD et NEW.",
+        'tags'        => ['MySQL', 'Triggers', 'BEFORE / AFTER', 'OLD / NEW', 'SIGNAL'],
+    ],
+    'm203-atelier-7-eff-evenements' => [
+        'titre'       => 'Atelier 7 - EFF Dossier 1 : AdvancedEventSolutions',
+        'description' => "Sujet d'EFF (12 pts) : procédure d'insertion d'un événement avec contrôle de l'expert, fonction de coût total par expert et trigger qui interdit les inscriptions en juillet de l'année en cours.",
+        'tags'        => ['MySQL', 'EFF', 'Procédures', 'Fonctions', 'Triggers', 'SIGNAL'],
+    ],
 ];

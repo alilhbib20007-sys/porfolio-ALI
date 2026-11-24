@@ -1,0 +1,120 @@
+<blockquote>
+<p><strong>Exécuté sur MySQL :</strong> MySQL 8.0.44 (serveur de test local), base <code>atelier5_foncier</code>, <strong>0 erreur inattendue</strong> (les seules erreurs affichées sont les refus volontaires des tests). Fichiers : <a href="/files/m203/ateliers-5-6-7.sql">script SQL complet</a> · <a href="/files/m203/ateliers-5-6-7-resultats.txt">résultats bruts de MySQL</a>.</p>
+</blockquote>
+<p><strong>Contexte :</strong> application de gestion des dossiers de terrains (agricoles ou en lotissement) traités par des notaires. Partie « Gérer les données (MySQL) » notée sur 12 points.</p>
+<h2 id="modele-relationnel">Modèle relationnel</h2>
+<pre class="text"><code>Cabinet (id_cab, nom, adresse, tel, ville)
+Notaire (numn, nom, prenom, age, tel, email, #id_cab)
+Dossier_terrain (iddossier, date_ouverture, date_cloture, #numter, #numnotaire, etat)
+Vendeur (cinv, nom, prenom, adresse_ddn, tel)
+Terrain (numter, typeTerrain, prixvente, #cinv, titre_foncier, adresse, ville, superficie)</code></pre>
+<ul>
+<li>Toutes les clés sont des chaînes de caractères (<code>VARCHAR</code>).</li>
+<li><code>etat</code> vaut « traité » ou « non traité », <code>typeTerrain</code> vaut « Terrain agricole » ou « terrain en lotissement » : deux contraintes <code>CHECK</code> le garantissent.</li>
+<li>Les noms avec accents de l'énoncé (prénom, âge, état) sont écrits sans accent dans MySQL.</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> Dossier_terrain (</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    iddossier      <span class="dt">VARCHAR</span>(<span class="dv">10</span>) <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    date_ouverture <span class="dt">DATE</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    date_cloture   <span class="dt">DATE</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    numter         <span class="dt">VARCHAR</span>(<span class="dv">10</span>) <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    numnotaire     <span class="dt">VARCHAR</span>(<span class="dv">10</span>) <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    etat           <span class="dt">VARCHAR</span>(<span class="dv">15</span>) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">CHECK</span> (etat <span class="kw">IN</span> (<span class="st">&#39;traité&#39;</span>, <span class="st">&#39;non traité&#39;</span>)),</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (numter)     <span class="kw">REFERENCES</span> Terrain(numter),</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (numnotaire) <span class="kw">REFERENCES</span> Notaire(numn)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>);</span></code></pre></div>
+<h2 id="donnees-de-test">Données de test</h2>
+<p>4 cabinets (3 à Casablanca, 1 à Rabat), 5 notaires, 4 terrains et 6 dossiers saisis à la main pour la question 1. Pour la question 3, une requête récursive génère des centaines de dossiers d'un coup :</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> Dossier_terrain</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="kw">CONCAT</span>(<span class="st">&#39;G1-&#39;</span>, <span class="fu">LPAD</span>(n, <span class="dv">3</span>, <span class="st">&#39;0&#39;</span>)), <span class="st">&#39;2010-01-01&#39;</span> <span class="op">+</span> <span class="kw">INTERVAL</span> n <span class="kw">DAY</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       <span class="st">&#39;2010-01-01&#39;</span> <span class="op">+</span> <span class="kw">INTERVAL</span> (n <span class="op">+</span> <span class="dv">30</span>) <span class="kw">DAY</span>, <span class="st">&#39;T1&#39;</span>, <span class="st">&#39;N1&#39;</span>, <span class="st">&#39;traité&#39;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> (<span class="kw">WITH</span> <span class="kw">RECURSIVE</span> s (n) <span class="kw">AS</span> (<span class="kw">SELECT</span> <span class="dv">1</span> <span class="kw">UNION</span> <span class="kw">ALL</span> <span class="kw">SELECT</span> n <span class="op">+</span> <span class="dv">1</span> <span class="kw">FROM</span> s <span class="kw">WHERE</span> n <span class="op">&lt;</span> <span class="dv">210</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>      <span class="kw">SELECT</span> n <span class="kw">FROM</span> s) <span class="kw">AS</span> seq;</span></code></pre></div>
+<pre class="text"><code>+------+---------+------------+-------------+
+| numn | nom     | ville      | nb_dossiers |
++------+---------+------------+-------------+
+| N1   | Bennani | Casablanca |         212 |
+| N2   | Alaoui  | Casablanca |         202 |
+| N3   | Tazi    | Rabat      |         200 |
+| N4   | Idrissi | Casablanca |           2 |
+| N5   | Fassi   | Casablanca |           0 |
++------+---------+------------+-------------+</code></pre>
+<p>Le notaire N3 a <strong>exactement 200</strong> dossiers et N5 n'en a aucun : deux cas limites pour vérifier les réponses.</p>
+<h2 id="q1-cabinets-de-casablanca">Q1 : cabinets de Casablanca (3 pts)</h2>
+<p><em>Afficher tous les cabinets de la ville de Casablanca qui ont clôturé des dossiers entre le 2 janvier et le 31 mai 2005.</em></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="kw">DISTINCT</span> c.id_cab, c.nom, c.adresse, c.tel, c.ville</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> Cabinet c</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> Notaire n         <span class="kw">ON</span> n.id_cab <span class="op">=</span> c.id_cab</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> Dossier_terrain d <span class="kw">ON</span> d.numnotaire <span class="op">=</span> n.numn</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> c.ville <span class="op">=</span> <span class="st">&#39;Casablanca&#39;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> d.date_cloture <span class="kw">BETWEEN</span> <span class="st">&#39;2005-01-02&#39;</span> <span class="kw">AND</span> <span class="st">&#39;2005-05-31&#39;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> c.id_cab;</span></code></pre></div>
+<pre class="text"><code>+--------+-----------------+-----------------+------------+------------+
+| id_cab | nom             | adresse         | tel        | ville      |
++--------+-----------------+-----------------+------------+------------+
+| C1     | Cabinet Al Amal | 12 bd Zerktouni | 0522000001 | Casablanca |
+| C2     | Cabinet Anfa    | 5 rue d'Anfa    | 0522000002 | Casablanca |
++--------+-----------------+-----------------+------------+------------+</code></pre>
+<ul>
+<li>Le chemin Cabinet → Notaire → Dossier_terrain demande deux jointures.</li>
+<li><code>BETWEEN</code> inclut les deux bornes : le dossier clôturé le 31 mai (C2) est bien pris.</li>
+<li><code>DISTINCT</code> évite d'afficher C1 deux fois (deux dossiers dans la période).</li>
+<li>C3 est exclu (Rabat) et C4 aussi (clôture le 15 juin).</li>
+</ul>
+<h2 id="q2-fonction-notaires-sans-dossier">Q2 : fonction nb_notaires_sans_dossier (3 pts)</h2>
+<p><em>Retourner le nombre de notaires qui n'ont traité aucun dossier concernant un type de terrain passé en paramètre.</em></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">FUNCTION</span> nb_notaires_sans_dossier(p_type <span class="dt">VARCHAR</span>(<span class="dv">30</span>))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">RETURNS</span> <span class="dt">INT</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">READS</span> <span class="kw">SQL</span> <span class="kw">DATA</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">DECLARE</span> v_nb <span class="dt">INT</span>;</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">INTO</span> v_nb</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FROM</span> Notaire n</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">WHERE</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> (</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">SELECT</span> <span class="dv">1</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">FROM</span> Dossier_terrain d</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">JOIN</span> Terrain t <span class="kw">ON</span> t.numter <span class="op">=</span> d.numter</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">WHERE</span> d.numnotaire <span class="op">=</span> n.numn</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>          <span class="kw">AND</span> t.typeTerrain <span class="op">=</span> p_type</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    );</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">RETURN</span> v_nb;</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> nb_notaires_sans_dossier(<span class="st">&#39;Terrain agricole&#39;</span>)       <span class="kw">AS</span> sans_dossier_agricole,</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>       nb_notaires_sans_dossier(<span class="st">&#39;terrain en lotissement&#39;</span>) <span class="kw">AS</span> sans_dossier_lotissement;</span></code></pre></div>
+<pre class="text"><code>+-----------------------+--------------------------+
+| sans_dossier_agricole | sans_dossier_lotissement |
++-----------------------+--------------------------+
+|                     3 |                        2 |
++-----------------------+--------------------------+</code></pre>
+<ul>
+<li><code>NOT EXISTS</code> garde les notaires sans aucun dossier du type demandé, y compris ceux qui n'ont aucun dossier (N5).</li>
+<li>Terrain agricole : N2, N4 et N5, soit <strong>3</strong>. Terrain en lotissement : N3 et N5, soit <strong>2</strong>.</li>
+<li><code>READS SQL DATA</code> est obligatoire : le journal binaire de MySQL 8 refuse sinon la fonction (erreur 1418).</li>
+</ul>
+<h2 id="q3-procedure-plus-de-200-dossiers">Q3 : procédure notaires_plus_200_dossiers (3 pts)</h2>
+<p><em>Afficher les notaires (nom, prénom) qui ont traité plus de 200 dossiers.</em></p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">PROCEDURE</span> notaires_plus_200_dossiers()</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> n.nom, n.prenom, <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> nb_dossiers</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FROM</span> Notaire n</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">JOIN</span> Dossier_terrain d <span class="kw">ON</span> d.numnotaire <span class="op">=</span> n.numn</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">GROUP</span> <span class="kw">BY</span> n.numn, n.nom, n.prenom</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">HAVING</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="dv">200</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">ORDER</span> <span class="kw">BY</span> nb_dossiers <span class="kw">DESC</span>;</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CALL</span> notaires_plus_200_dossiers();</span></code></pre></div>
+<pre class="text"><code>+---------+--------+-------------+
+| nom     | prenom | nb_dossiers |
++---------+--------+-------------+
+| Bennani | Karim  |         212 |
+| Alaoui  | Salma  |         202 |
++---------+--------+-------------+</code></pre>
+<p><code>HAVING</code> filtre <strong>après</strong> le regroupement : « plus de 200 » s'écrit <code>&gt; 200</code>, donc Tazi (exactement 200) n'apparaît pas.</p>
+<h2 id="a-retenir">À retenir</h2>
+<ul>
+<li><code>WHERE</code> filtre les lignes, <code>HAVING</code> filtre les groupes.</li>
+<li><code>NOT EXISTS</code> est plus sûr que <code>NOT IN</code> quand la sous-requête peut contenir des <code>NULL</code>.</li>
+<li>Une fonction retourne <strong>une valeur</strong> utilisable dans un <code>SELECT</code> ; une procédure s'appelle avec <code>CALL</code> et peut afficher un résultat complet.</li>
+</ul>

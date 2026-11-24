@@ -1,0 +1,138 @@
+<blockquote>
+<p><strong>Exécuté sur MySQL :</strong> MySQL 8.0.44 (serveur de test local), base <code>atelier6_triggers</code>, <strong>0 erreur inattendue</strong> (les seules erreurs affichées sont les refus volontaires des tests). Fichiers : <a href="/files/m203/ateliers-5-6-7.sql">script SQL complet</a> · <a href="/files/m203/ateliers-5-6-7-resultats.txt">résultats bruts de MySQL</a>.</p>
+</blockquote>
+<p>Un <strong>trigger</strong> (déclencheur) est un bloc SQL qui s'exécute <strong>automatiquement</strong> quand une ligne est insérée, modifiée ou supprimée dans une table : journalisation, calculs, contrôle des règles métier.</p>
+<h2 id="syntaxe-et-moments">Syntaxe, moments et références OLD / NEW</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TRIGGER</span> nom_trigger</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>{<span class="kw">BEFORE</span> | <span class="kw">AFTER</span>} {<span class="kw">INSERT</span> | <span class="kw">UPDATE</span> | <span class="kw">DELETE</span>}</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">ON</span> nom_table</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">FOR</span> <span class="kw">EACH</span> <span class="kw">ROW</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- Instructions SQL à exécuter</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div>
+<ul>
+<li><code>BEFORE</code> : agit avant l'opération, pour valider ou corriger les données.</li>
+<li><code>AFTER</code> : agit après l'opération, pour enregistrer une action ou mettre à jour une autre table.</li>
+<li>Une table peut avoir plusieurs triggers, mais un seul par couple moment + événement (pas deux <code>BEFORE INSERT</code>).</li>
+</ul>
+<table>
+<thead>
+<tr class="header"><th>Action</th><th>OLD</th><th>NEW</th></tr>
+</thead>
+<tbody>
+<tr class="odd"><td>INSERT</td><td>✗</td><td>✓</td></tr>
+<tr class="even"><td>UPDATE</td><td>✓</td><td>✓</td></tr>
+<tr class="odd"><td>DELETE</td><td>✓</td><td>✗</td></tr>
+</tbody>
+</table>
+<p><code>OLD.colonne</code> est la valeur <strong>avant</strong> modification, <code>NEW.colonne</code> la valeur <strong>après</strong>.</p>
+<h2 id="exemple-1-historique-des-factures">Exemple 1 : historique des factures</h2>
+<p>Objectif : enregistrer chaque nouvelle facture dans une table d'historique.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> historique_facture (</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    id_historique <span class="dt">INT</span> <span class="kw">AUTO_INCREMENT</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    id_facture    <span class="dt">INT</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    montant       <span class="dt">DECIMAL</span>(<span class="dv">10</span>,<span class="dv">2</span>),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    date_creation <span class="dt">TIMESTAMP</span> <span class="kw">DEFAULT</span> <span class="fu">CURRENT_TIMESTAMP</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>);</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TRIGGER</span> apres_insertion_facture</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">AFTER</span> <span class="kw">INSERT</span> <span class="kw">ON</span> facture</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="cf">FOR</span> <span class="kw">EACH</span> <span class="kw">ROW</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">INSERT</span> <span class="kw">INTO</span> historique_facture (id_facture, montant)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">VALUES</span> (NEW.id, NEW.montant);</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> facture (client, montant) <span class="kw">VALUES</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>(<span class="st">&#39;Ali&#39;</span>,    <span class="dv">350.00</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>(<span class="st">&#39;Sara&#39;</span>,  <span class="dv">1200.50</span>),</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>(<span class="st">&#39;Khalid&#39;</span>, <span class="dv">89.90</span>);</span></code></pre></div>
+<pre class="text"><code>+---------------+------------+---------+
+| id_historique | id_facture | montant |
++---------------+------------+---------+
+|             1 |          1 |  350.00 |
+|             2 |          2 | 1200.50 |
+|             3 |          3 |   89.90 |
++---------------+------------+---------+</code></pre>
+<p>Les 3 lignes d'historique ont été créées <strong>sans aucun INSERT</strong> sur <code>historique_facture</code> : c'est le trigger qui les a ajoutées.</p>
+<h2 id="exemple-2-signal">Exemple 2 : bloquer une opération avec SIGNAL</h2>
+<p>Règle métier : un client ne peut posséder qu'un seul compte courant.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> comptes (</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    id            <span class="dt">INT</span> <span class="kw">AUTO_INCREMENT</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    client_id     <span class="dt">INT</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    type_compte   <span class="dt">ENUM</span>(<span class="st">&#39;Courant&#39;</span>, <span class="st">&#39;Épargne&#39;</span>, <span class="st">&#39;Entreprise&#39;</span>),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    solde         <span class="dt">DECIMAL</span>(<span class="dv">10</span>,<span class="dv">2</span>),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    date_creation <span class="dt">DATE</span> <span class="kw">DEFAULT</span> (<span class="fu">CURRENT_DATE</span>),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (client_id) <span class="kw">REFERENCES</span> clients(id)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>);</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TRIGGER</span> avant_insertion_compte</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">BEFORE</span> <span class="kw">INSERT</span> <span class="kw">ON</span> comptes</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">FOR</span> <span class="kw">EACH</span> <span class="kw">ROW</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">IF</span> NEW.type_compte <span class="op">=</span> <span class="st">&#39;Courant&#39;</span> <span class="kw">AND</span> (<span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>            <span class="kw">FROM</span> comptes</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>            <span class="kw">WHERE</span> client_id <span class="op">=</span> NEW.client_id</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>              <span class="kw">AND</span> type_compte <span class="op">=</span> <span class="st">&#39;Courant&#39;</span>) <span class="op">&gt;</span> <span class="dv">0</span> <span class="cf">THEN</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">SIGNAL</span> <span class="kw">SQLSTATE</span> <span class="st">&#39;45000&#39;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            <span class="kw">SET</span> <span class="kw">MESSAGE_TEXT</span> <span class="op">=</span> <span class="st">&#39;Erreur : ce client possède déjà un compte courant.&#39;</span>;</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<p>J'ai ajouté <code>NEW.type_compte = 'Courant'</code> dans la condition : sans elle, le trigger refuserait aussi un compte Épargne à un client qui a déjà un compte courant.</p>
+<p><strong>Test 1</strong> (Claire, premier compte courant) : accepté. <strong>Test 2</strong> (Alice, deuxième compte courant) : refusé.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> comptes (client_id, type_compte, solde) <span class="kw">VALUES</span> (<span class="dv">1</span>, <span class="st">&#39;Courant&#39;</span>, <span class="dv">2500.00</span>);</span></code></pre></div>
+<pre class="text"><code>ERROR 1644 (45000): Erreur : ce client possède déjà un compte courant.</code></pre>
+<p><strong>Test 3</strong> (Alice ouvre un compte Épargne) : accepté. État final de la table :</p>
+<pre class="text"><code>+----+--------+--------+-------------+---------+
+| id | nom    | prenom | type_compte | solde   |
++----+--------+--------+-------------+---------+
+|  1 | Dupont | Alice  | Courant     | 1200.50 |
+|  2 | Martin | Bob    | Épargne     | 5000.00 |
+|  3 | Leroy  | Claire | Courant     |  800.00 |
+|  4 | Dupont | Alice  | Épargne     |  300.00 |
++----+--------+--------+-------------+---------+</code></pre>
+<table>
+<thead>
+<tr class="header"><th>SQLSTATE</th><th>Signification</th></tr>
+</thead>
+<tbody>
+<tr class="odd"><td><code>45000</code></td><td>Erreur définie par l'utilisateur</td></tr>
+<tr class="even"><td><code>23000</code></td><td>Violation de contrainte d'intégrité</td></tr>
+<tr class="odd"><td><code>22003</code></td><td>Valeur numérique hors limites</td></tr>
+<tr class="even"><td><code>02000</code></td><td>Aucune donnée trouvée</td></tr>
+</tbody>
+</table>
+<h2 id="exemple-3-old-et-new">Exemple 3 : OLD et NEW sur un UPDATE</h2>
+<p>Exemple ajouté pour pratiquer <code>OLD</code> et <code>NEW</code> ensemble : chaque changement de solde est journalisé.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELIMITER</span> <span class="op">/</span><span class="op">/</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TRIGGER</span> apres_modification_solde</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">AFTER</span> <span class="kw">UPDATE</span> <span class="kw">ON</span> comptes</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="cf">FOR</span> <span class="kw">EACH</span> <span class="kw">ROW</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">IF</span> OLD.solde <span class="op">&lt;&gt;</span> NEW.solde <span class="cf">THEN</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">INSERT</span> <span class="kw">INTO</span> historique_solde (compte_id, ancien_solde, nouveau_solde)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">VALUES</span> (NEW.id, OLD.solde, NEW.solde);</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span> <span class="op">/</span><span class="op">/</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> comptes <span class="kw">SET</span> solde <span class="op">=</span> solde <span class="op">+</span> <span class="dv">500</span> <span class="kw">WHERE</span> id <span class="op">=</span> <span class="dv">1</span>;</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> comptes <span class="kw">SET</span> solde <span class="op">=</span> solde <span class="op">-</span> <span class="dv">1000</span> <span class="kw">WHERE</span> id <span class="op">=</span> <span class="dv">2</span>;</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> id, compte_id, ancien_solde, nouveau_solde <span class="kw">FROM</span> historique_solde;</span></code></pre></div>
+<pre class="text"><code>+----+-----------+--------------+---------------+
+| id | compte_id | ancien_solde | nouveau_solde |
++----+-----------+--------------+---------------+
+|  1 |         1 |      1200.50 |       1700.50 |
+|  2 |         2 |      5000.00 |       4000.00 |
++----+-----------+--------------+---------------+</code></pre>
+<p>Les 3 triggers de la base, lus dans <code>information_schema.TRIGGERS</code> :</p>
+<pre class="text"><code>+--------------------------+---------------+--------------------+--------------------+
+| TRIGGER_NAME             | ACTION_TIMING | EVENT_MANIPULATION | EVENT_OBJECT_TABLE |
++--------------------------+---------------+--------------------+--------------------+
+| apres_modification_solde | AFTER         | UPDATE             | comptes            |
+| avant_insertion_compte   | BEFORE        | INSERT             | comptes            |
+| apres_insertion_facture  | AFTER         | INSERT             | facture            |
++--------------------------+---------------+--------------------+--------------------+</code></pre>
+<h2 id="a-retenir">À retenir</h2>
+<ul>
+<li><code>BEFORE</code> pour contrôler ou corriger, <code>AFTER</code> pour journaliser.</li>
+<li><code>SIGNAL SQLSTATE '45000'</code> annule l'opération et renvoie un message clair à l'application.</li>
+<li>Un trigger s'exécute pour <strong>chaque ligne</strong> (<code>FOR EACH ROW</code>) : il doit rester léger.</li>
+</ul>

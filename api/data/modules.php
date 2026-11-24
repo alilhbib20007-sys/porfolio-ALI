@@ -135,6 +135,29 @@ return [
                     ['titre' => 'Résultats Aiven', 'liens' => [['texte' => 'Ateliers 2, 3, 4', 'url' => '/files/m203/ateliers-2-3-4-resultats.txt']]],
                 ],
             ],
+            [
+                'badge'  => 'Atelier 5',
+                'titre'  => 'Gestion des dossiers fonciers : requête, fonction et procédure',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 5', 'liens' => [['texte' => 'Voir exercice', 'page' => 'm203-atelier-5-dossiers-fonciers']]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 6',
+                'titre'  => 'Les triggers (déclencheurs) en MySQL',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 6', 'liens' => [['texte' => 'Voir exercice', 'page' => 'm203-atelier-6-triggers']]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 7',
+                'titre'  => 'EFF Dossier 1 : procédures, fonctions et triggers',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 7', 'liens' => [['texte' => 'Voir exercice', 'page' => 'm203-atelier-7-eff-evenements']]],
+                    ['titre' => 'Script SQL', 'liens' => [['texte' => 'Ateliers 5, 6, 7', 'url' => '/files/m203/ateliers-5-6-7.sql']]],
+                    ['titre' => 'Résultats MySQL', 'liens' => [['texte' => 'Ateliers 5, 6, 7', 'url' => '/files/m203/ateliers-5-6-7-resultats.txt']]],
+                ],
+            ],
         ],
     ],
 ];
