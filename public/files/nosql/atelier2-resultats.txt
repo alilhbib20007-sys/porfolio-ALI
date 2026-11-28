@@ -1,0 +1,344 @@
+Atelier 2 MongoDB : mise à jour, suppression et upsert
+Résultats bruts de mongosh 2.5.8 / MongoDB 8.0.16 (serveur local), base gestion_stagiaires
+
+#### Préparation de la collection
+
+// p1. Créer la collection
+db.createCollection("stagiaires")
+{"ok":1}
+
+// p2. Insérer les 8 stagiaires
+db.stagiaires.insertMany([
+  { _id: 1, nom: "Amine", prenom: "El Fassi", ville: "Rabat", age: 24, niveau: "Junior", formation: "Full Stack", email: "amine@gmail.com", actif: true, notes: [14, 16, 12] },
+  { _id: 2, nom: "Sara", prenom: "Benali", ville: "Casablanca", age: 22, niveau: "Junior", formation: "Full Stack", email: "sara@gmail.com", actif: true, notes: [15, 17, 18] },
+  { _id: 3, nom: "Youssef", prenom: "Alaoui", ville: "Rabat", age: 27, niveau: "Senior", formation: "Data", email: "youssef@gmail.com", actif: true, notes: [10, 12, 13] },
+  { _id: 4, nom: "Meryem", prenom: "Idrissi", ville: "Fès", age: 23, niveau: "Junior", formation: "Full Stack", email: "meryem@gmail.com", actif: true, notes: [16, 18, 17] },
+  { _id: 5, nom: "Omar", prenom: "Bennani", ville: "Casablanca", age: 29, niveau: "Senior", formation: "Data", email: "omar@gmail.com", actif: false, notes: [9, 11, 10] },
+  { _id: 6, nom: "Salma", prenom: "Tazi", ville: "Rabat", age: 21, niveau: "Junior", formation: "Full Stack", email: "salma@gmail.com", actif: true, notes: [13, 14, 15] },
+  { _id: 7, nom: "Karim", prenom: "Mahdi", ville: "Tanger", age: 26, niveau: "Junior", formation: "DevOps", email: "karim@gmail.com", actif: true, notes: [12, 13, 14] },
+  { _id: 8, nom: "Nadia", prenom: "Saidi", ville: "Fès", age: 25, niveau: "Senior", formation: "Full Stack", email: "nadia@gmail.com", actif: true, notes: [18, 17, 19] }
+])
+{"acknowledged":true,"insertedIds":{"0":1,"1":2,"2":3,"3":4,"4":5,"5":6,"6":7,"7":8}}
+
+#### Partie A : updateOne()
+
+// 1. Ville de _id 1 → Marrakech
+db.stagiaires.updateOne({ _id: 1 }, { $set: { ville: "Marrakech" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 2. Niveau de _id 2 → Intermédiaire
+db.stagiaires.updateOne({ _id: 2 }, { $set: { niveau: "Intermédiaire" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 3. Formation de _id 7 → Full Stack
+db.stagiaires.updateOne({ _id: 7 }, { $set: { formation: "Full Stack" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 4. Ajouter telephone à _id 1
+db.stagiaires.updateOne({ _id: 1 }, { $set: { telephone: "0612345678" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 5. Ajouter certifie: false à _id 3
+db.stagiaires.updateOne({ _id: 3 }, { $set: { certifie: false } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 6. Ajouter dateInscription à _id 4
+db.stagiaires.updateOne({ _id: 4 }, { $set: { dateInscription: "2026-09-15" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 6q. Question : $set sur un champ qui existe déjà (telephone de _id 1)
+db.stagiaires.updateOne({ _id: 1 }, { $set: { telephone: "0699999999" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 6v. Vérification : la valeur est remplacée, pas dupliquée
+db.stagiaires.find({ _id: 1 }, { telephone: 1 })
+{"_id":1,"telephone":"0699999999"}
+(1 document(s))
+
+// 7. Supprimer telephone de _id 1
+db.stagiaires.updateOne({ _id: 1 }, { $unset: { telephone: "" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 8. Supprimer certifie de _id 3
+db.stagiaires.updateOne({ _id: 3 }, { $unset: { certifie: "" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 9. Supprimer dateInscription de _id 4
+db.stagiaires.updateOne({ _id: 4 }, { $unset: { dateInscription: "" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 10. Âge de _id 1 : +1
+db.stagiaires.updateOne({ _id: 1 }, { $inc: { age: 1 } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 11. Âge de _id 2 : +2
+db.stagiaires.updateOne({ _id: 2 }, { $inc: { age: 2 } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 12. Âge de _id 5 : −1
+db.stagiaires.updateOne({ _id: 5 }, { $inc: { age: -1 } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 13. Renommer niveau en grade (_id 1)
+db.stagiaires.updateOne({ _id: 1 }, { $rename: { niveau: "grade" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 14. Renommer formation en specialite (_id 2)
+db.stagiaires.updateOne({ _id: 2 }, { $rename: { formation: "specialite" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// Av. État après la partie A
+db.stagiaires.find({}, { notes: 0, email: 0 })
+{"_id":1,"nom":"Amine","prenom":"El Fassi","ville":"Marrakech","age":25,"formation":"Full Stack","actif":true,"grade":"Junior"}
+{"_id":2,"nom":"Sara","prenom":"Benali","ville":"Casablanca","age":24,"niveau":"Intermédiaire","actif":true,"specialite":"Full Stack"}
+{"_id":3,"nom":"Youssef","prenom":"Alaoui","ville":"Rabat","age":27,"niveau":"Senior","formation":"Data","actif":true}
+{"_id":4,"nom":"Meryem","prenom":"Idrissi","ville":"Fès","age":23,"niveau":"Junior","formation":"Full Stack","actif":true}
+{"_id":5,"nom":"Omar","prenom":"Bennani","ville":"Casablanca","age":28,"niveau":"Senior","formation":"Data","actif":false}
+{"_id":6,"nom":"Salma","prenom":"Tazi","ville":"Rabat","age":21,"niveau":"Junior","formation":"Full Stack","actif":true}
+{"_id":7,"nom":"Karim","prenom":"Mahdi","ville":"Tanger","age":26,"niveau":"Junior","formation":"Full Stack","actif":true}
+{"_id":8,"nom":"Nadia","prenom":"Saidi","ville":"Fès","age":25,"niveau":"Senior","formation":"Full Stack","actif":true}
+(8 document(s))
+
+#### Partie B : updateMany()
+
+// 15. Tous les stagiaires de Rabat → Marrakech
+db.stagiaires.updateMany({ ville: "Rabat" }, { $set: { ville: "Marrakech" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 16. Tous les Junior → Intermédiaire
+db.stagiaires.updateMany({ niveau: "Junior" }, { $set: { niveau: "Intermédiaire" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":3,"modifiedCount":3,"upsertedCount":0}
+
+// 17. promotion: "2026" pour la formation Full Stack
+db.stagiaires.updateMany({ formation: "Full Stack" }, { $set: { promotion: "2026" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":5,"modifiedCount":5,"upsertedCount":0}
+
+// 18. statut: "En formation" pour les actifs
+db.stagiaires.updateMany({ actif: true }, { $set: { statut: "En formation" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":7,"modifiedCount":7,"upsertedCount":0}
+
+// 19. Supprimer niveau pour la formation Data
+db.stagiaires.updateMany({ formation: "Data" }, { $unset: { niveau: "" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 20. Supprimer actif pour la ville de Fès
+db.stagiaires.updateMany({ ville: "Fès" }, { $unset: { actif: "" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 21. Supprimer promotion pour la formation DevOps
+db.stagiaires.updateMany({ formation: "DevOps" }, { $unset: { promotion: "" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":0,"modifiedCount":0,"upsertedCount":0}
+
+// 22. Âge +1 pour Full Stack
+db.stagiaires.updateMany({ formation: "Full Stack" }, { $inc: { age: 1 } })
+{"acknowledged":true,"insertedId":null,"matchedCount":5,"modifiedCount":5,"upsertedCount":0}
+
+// 23. Âge +2 pour Casablanca
+db.stagiaires.updateMany({ ville: "Casablanca" }, { $inc: { age: 2 } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 24. Âge −1 pour les Senior
+db.stagiaires.updateMany({ niveau: "Senior" }, { $inc: { age: -1 } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 25. Renommer formation en specialite pour tous
+db.stagiaires.updateMany({}, { $rename: { formation: "specialite" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":8,"modifiedCount":7,"upsertedCount":0}
+
+// 26. Renommer ville en localisation pour Fès
+db.stagiaires.updateMany({ ville: "Fès" }, { $rename: { ville: "localisation" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// Bv. État après la partie B
+db.stagiaires.find({}, { notes: 0, email: 0 })
+{"_id":1,"nom":"Amine","prenom":"El Fassi","ville":"Marrakech","age":26,"actif":true,"grade":"Junior","promotion":"2026","statut":"En formation","specialite":"Full Stack"}
+{"_id":2,"nom":"Sara","prenom":"Benali","ville":"Casablanca","age":26,"niveau":"Intermédiaire","actif":true,"specialite":"Full Stack","statut":"En formation"}
+{"_id":3,"nom":"Youssef","prenom":"Alaoui","ville":"Marrakech","age":27,"actif":true,"statut":"En formation","specialite":"Data"}
+{"_id":4,"nom":"Meryem","prenom":"Idrissi","age":24,"niveau":"Intermédiaire","promotion":"2026","statut":"En formation","specialite":"Full Stack","localisation":"Fès"}
+{"_id":5,"nom":"Omar","prenom":"Bennani","ville":"Casablanca","age":30,"actif":false,"specialite":"Data"}
+{"_id":6,"nom":"Salma","prenom":"Tazi","ville":"Marrakech","age":22,"niveau":"Intermédiaire","actif":true,"promotion":"2026","statut":"En formation","specialite":"Full Stack"}
+{"_id":7,"nom":"Karim","prenom":"Mahdi","ville":"Tanger","age":27,"niveau":"Intermédiaire","actif":true,"promotion":"2026","statut":"En formation","specialite":"Full Stack"}
+{"_id":8,"nom":"Nadia","prenom":"Saidi","age":25,"niveau":"Senior","promotion":"2026","statut":"En formation","specialite":"Full Stack","localisation":"Fès"}
+(8 document(s))
+
+#### Partie C : suppression des documents
+
+// 27. Supprimer _id 7
+db.stagiaires.deleteOne({ _id: 7 })
+{"acknowledged":true,"deletedCount":1}
+
+// 28. Supprimer omar@gmail.com
+db.stagiaires.deleteOne({ email: "omar@gmail.com" })
+{"acknowledged":true,"deletedCount":1}
+
+// 29a. Stagiaires Senior avant la question 29
+db.stagiaires.find({ niveau: "Senior" }, { nom: 1, niveau: 1 })
+{"_id":8,"nom":"Nadia","niveau":"Senior"}
+(1 document(s))
+
+// 29. Supprimer UN stagiaire Senior
+db.stagiaires.deleteOne({ niveau: "Senior" })
+{"acknowledged":true,"deletedCount":1}
+
+// 30. Supprimer les inactifs
+db.stagiaires.deleteMany({ actif: false })
+{"acknowledged":true,"deletedCount":0}
+
+// 31. Supprimer les moins de 22 ans
+db.stagiaires.deleteMany({ age: { $lt: 22 } })
+{"acknowledged":true,"deletedCount":0}
+
+// 32. Supprimer les stagiaires de Fès (champ ville)
+db.stagiaires.deleteMany({ ville: "Fès" })
+{"acknowledged":true,"deletedCount":0}
+
+// 32b. Même filtre sur localisation (renommé à la question 26)
+db.stagiaires.deleteMany({ localisation: "Fès" })
+{"acknowledged":true,"deletedCount":1}
+
+// 33. Supprimer Senior + Data (formation renommée en specialite)
+db.stagiaires.deleteMany({ niveau: "Senior", specialite: "Data" })
+{"acknowledged":true,"deletedCount":0}
+
+// 34. Supprimer les plus de 28 ans
+db.stagiaires.deleteMany({ age: { $gt: 28 } })
+{"acknowledged":true,"deletedCount":0}
+
+// Cv. État après la partie C
+db.stagiaires.find({}, { notes: 0, email: 0 })
+{"_id":1,"nom":"Amine","prenom":"El Fassi","ville":"Marrakech","age":26,"actif":true,"grade":"Junior","promotion":"2026","statut":"En formation","specialite":"Full Stack"}
+{"_id":2,"nom":"Sara","prenom":"Benali","ville":"Casablanca","age":26,"niveau":"Intermédiaire","actif":true,"specialite":"Full Stack","statut":"En formation"}
+{"_id":3,"nom":"Youssef","prenom":"Alaoui","ville":"Marrakech","age":27,"actif":true,"statut":"En formation","specialite":"Data"}
+{"_id":6,"nom":"Salma","prenom":"Tazi","ville":"Marrakech","age":22,"niveau":"Intermédiaire","actif":true,"promotion":"2026","statut":"En formation","specialite":"Full Stack"}
+(4 document(s))
+
+#### Partie D : upsert
+
+// 35. Upsert sur _id 10 (Karim, Marrakech, Full Stack)
+db.stagiaires.updateOne(
+  { _id: 10 },
+  { $set: { nom: "Karim", ville: "Marrakech" }, $setOnInsert: { formation: "Full Stack" } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":10,"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// 36. Upsert sur l'email alex@gmail.com (1re exécution)
+db.stagiaires.updateOne(
+  { email: "alex@gmail.com" },
+  { $set: { ville: "Casablanca", formation: "DevOps" }, $setOnInsert: { nom: "Alex" } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":{"$oid":"6b0acb4f33f23e7bb8a5214f"},"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// 37. Même requête, 2e exécution
+db.stagiaires.updateOne(
+  { email: "alex@gmail.com" },
+  { $set: { ville: "Casablanca", formation: "DevOps" }, $setOnInsert: { nom: "Alex" } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":0,"upsertedCount":0}
+
+// 37v. Combien de documents alex@gmail.com ?
+db.stagiaires.countDocuments({ email: "alex@gmail.com" })
+1
+
+// 38. Upsert sur fatima@gmail.com
+db.stagiaires.updateOne(
+  { email: "fatima@gmail.com" },
+  {
+    $set: { ville: "Rabat", formation: "Full Stack", niveau: "Junior" },
+    $setOnInsert: { nom: "Fatima", prenom: "Zahra", actif: true }
+  },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":{"$oid":"6b0acb4f33f23e7bb8a52150"},"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// Dv. État après la partie D
+db.stagiaires.find({}, { notes: 0 })
+{"_id":1,"nom":"Amine","prenom":"El Fassi","ville":"Marrakech","age":26,"email":"amine@gmail.com","actif":true,"grade":"Junior","promotion":"2026","statut":"En formation","specialite":"Full Stack"}
+{"_id":2,"nom":"Sara","prenom":"Benali","ville":"Casablanca","age":26,"niveau":"Intermédiaire","email":"sara@gmail.com","actif":true,"specialite":"Full Stack","statut":"En formation"}
+{"_id":3,"nom":"Youssef","prenom":"Alaoui","ville":"Marrakech","age":27,"email":"youssef@gmail.com","actif":true,"statut":"En formation","specialite":"Data"}
+{"_id":6,"nom":"Salma","prenom":"Tazi","ville":"Marrakech","age":22,"niveau":"Intermédiaire","email":"salma@gmail.com","actif":true,"promotion":"2026","statut":"En formation","specialite":"Full Stack"}
+{"_id":10,"formation":"Full Stack","nom":"Karim","ville":"Marrakech"}
+{"_id":{"$oid":"6b0acb4f33f23e7bb8a5214f"},"email":"alex@gmail.com","formation":"DevOps","nom":"Alex","ville":"Casablanca"}
+{"_id":{"$oid":"6b0acb4f33f23e7bb8a52150"},"email":"fatima@gmail.com","actif":true,"formation":"Full Stack","niveau":"Junior","nom":"Fatima","prenom":"Zahra","ville":"Rabat"}
+(7 document(s))
+
+#### Partie E : mini-projet de synthèse
+
+// E0. Nouvelle promotion : on repart des 8 stagiaires de départ
+db.stagiaires.drop()
+true
+
+// E0b. Réinsertion
+db.stagiaires.insertMany([
+  { _id: 1, nom: "Amine", prenom: "El Fassi", ville: "Rabat", age: 24, niveau: "Junior", formation: "Full Stack", email: "amine@gmail.com", actif: true, notes: [14, 16, 12] },
+  { _id: 2, nom: "Sara", prenom: "Benali", ville: "Casablanca", age: 22, niveau: "Junior", formation: "Full Stack", email: "sara@gmail.com", actif: true, notes: [15, 17, 18] },
+  { _id: 3, nom: "Youssef", prenom: "Alaoui", ville: "Rabat", age: 27, niveau: "Senior", formation: "Data", email: "youssef@gmail.com", actif: true, notes: [10, 12, 13] },
+  { _id: 4, nom: "Meryem", prenom: "Idrissi", ville: "Fès", age: 23, niveau: "Junior", formation: "Full Stack", email: "meryem@gmail.com", actif: true, notes: [16, 18, 17] },
+  { _id: 5, nom: "Omar", prenom: "Bennani", ville: "Casablanca", age: 29, niveau: "Senior", formation: "Data", email: "omar@gmail.com", actif: false, notes: [9, 11, 10] },
+  { _id: 6, nom: "Salma", prenom: "Tazi", ville: "Rabat", age: 21, niveau: "Junior", formation: "Full Stack", email: "salma@gmail.com", actif: true, notes: [13, 14, 15] },
+  { _id: 7, nom: "Karim", prenom: "Mahdi", ville: "Tanger", age: 26, niveau: "Junior", formation: "DevOps", email: "karim@gmail.com", actif: true, notes: [12, 13, 14] },
+  { _id: 8, nom: "Nadia", prenom: "Saidi", ville: "Fès", age: 25, niveau: "Senior", formation: "Full Stack", email: "nadia@gmail.com", actif: true, notes: [18, 17, 19] }
+])
+{"acknowledged":true,"insertedIds":{"0":1,"1":2,"2":3,"3":4,"4":5,"5":6,"6":7,"7":8}}
+
+// 39a. Junior → Intermédiaire
+db.stagiaires.updateMany({ niveau: "Junior" }, { $set: { niveau: "Intermédiaire" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":5,"modifiedCount":5,"upsertedCount":0}
+
+// 39b. promotion: "2026" pour Full Stack
+db.stagiaires.updateMany({ formation: "Full Stack" }, { $set: { promotion: "2026" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":5,"modifiedCount":5,"upsertedCount":0}
+
+// 39c. Âge +1 pour les actifs
+db.stagiaires.updateMany({ actif: true }, { $inc: { age: 1 } })
+{"acknowledged":true,"insertedId":null,"matchedCount":7,"modifiedCount":7,"upsertedCount":0}
+
+// 40a. Renommer ville en localisation pour tous
+db.stagiaires.updateMany({}, { $rename: { ville: "localisation" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":8,"modifiedCount":8,"upsertedCount":0}
+
+// 40b. Supprimer le champ actif des inactifs
+db.stagiaires.updateMany({ actif: false }, { $unset: { actif: "" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 41a. Supprimer les moins de 21 ans
+db.stagiaires.deleteMany({ age: { $lt: 21 } })
+{"acknowledged":true,"deletedCount":0}
+
+// 41b. Supprimer les inactifs (champ actif supprimé en 40b → on cherche actif absent)
+db.stagiaires.deleteMany({ actif: { $exists: false } })
+{"acknowledged":true,"deletedCount":1}
+
+// 41c. Supprimer Data + Senior
+db.stagiaires.deleteMany({ formation: "Data", niveau: "Senior" })
+{"acknowledged":true,"deletedCount":1}
+
+// 42a. Upsert Ines (ines@gmail.com)
+db.stagiaires.updateOne(
+  { email: "ines@gmail.com" },
+  { $set: { nom: "Ines", prenom: "Amrani", localisation: "Rabat", formation: "Full Stack", niveau: "Junior" } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":{"$oid":"6b0acb4f33f23e7bb8a52151"},"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// 42b. Upsert Mehdi (mehdi@gmail.com)
+db.stagiaires.updateOne(
+  { email: "mehdi@gmail.com" },
+  { $set: { nom: "Mehdi", prenom: "Bennis", localisation: "Casablanca", formation: "DevOps", niveau: "Intermédiaire" } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":{"$oid":"6b0acb4f33f23e7bb8a52152"},"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// Ev. Résultat final du mini-projet
+db.stagiaires.find({}, { notes: 0 })
+{"_id":1,"nom":"Amine","prenom":"El Fassi","age":25,"niveau":"Intermédiaire","formation":"Full Stack","email":"amine@gmail.com","actif":true,"promotion":"2026","localisation":"Rabat"}
+{"_id":2,"nom":"Sara","prenom":"Benali","age":23,"niveau":"Intermédiaire","formation":"Full Stack","email":"sara@gmail.com","actif":true,"promotion":"2026","localisation":"Casablanca"}
+{"_id":4,"nom":"Meryem","prenom":"Idrissi","age":24,"niveau":"Intermédiaire","formation":"Full Stack","email":"meryem@gmail.com","actif":true,"promotion":"2026","localisation":"Fès"}
+{"_id":6,"nom":"Salma","prenom":"Tazi","age":22,"niveau":"Intermédiaire","formation":"Full Stack","email":"salma@gmail.com","actif":true,"promotion":"2026","localisation":"Rabat"}
+{"_id":7,"nom":"Karim","prenom":"Mahdi","age":27,"niveau":"Intermédiaire","formation":"DevOps","email":"karim@gmail.com","actif":true,"localisation":"Tanger"}
+{"_id":8,"nom":"Nadia","prenom":"Saidi","age":26,"niveau":"Senior","formation":"Full Stack","email":"nadia@gmail.com","actif":true,"promotion":"2026","localisation":"Fès"}
+{"_id":{"$oid":"6b0acb4f33f23e7bb8a52151"},"email":"ines@gmail.com","formation":"Full Stack","localisation":"Rabat","niveau":"Junior","nom":"Ines","prenom":"Amrani"}
+{"_id":{"$oid":"6b0acb4f33f23e7bb8a52152"},"email":"mehdi@gmail.com","formation":"DevOps","localisation":"Casablanca","niveau":"Intermédiaire","nom":"Mehdi","prenom":"Bennis"}
+(8 document(s))

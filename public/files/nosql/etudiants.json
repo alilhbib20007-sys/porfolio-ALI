@@ -1,0 +1,752 @@
+[
+  {
+    "numero_inscription": "E123",
+    "nom": "Alaoui",
+    "prenom": "Yassine",
+    "date_naissance": {
+      "$date": "2005-09-27T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 20
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 11
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E124",
+    "nom": "Bennani",
+    "prenom": "Salma",
+    "date_naissance": {
+      "$date": "2005-07-03T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 19
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 17
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E125",
+    "nom": "Chraibi",
+    "prenom": "Omar",
+    "date_naissance": {
+      "$date": "2000-11-26T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 11
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 14
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E126",
+    "nom": "Daoudi",
+    "prenom": "Hiba",
+    "date_naissance": {
+      "$date": "2005-07-01T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 20
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 15
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E127",
+    "nom": "El Amrani",
+    "prenom": "Anas",
+    "date_naissance": {
+      "$date": "2003-11-25T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 15
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 16
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E128",
+    "nom": "Fassi",
+    "prenom": "Imane",
+    "date_naissance": {
+      "$date": "2003-04-11T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 14
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 17
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 12
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 20
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E129",
+    "nom": "Ghazali",
+    "prenom": "Mehdi",
+    "date_naissance": {
+      "$date": "2005-03-03T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 16
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 11
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 16
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 19
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E130",
+    "nom": "Haddad",
+    "prenom": "Nour",
+    "date_naissance": {
+      "$date": "2004-06-18T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 18
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 14
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 16
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 19
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E131",
+    "nom": "Idrissi",
+    "prenom": "Hamza",
+    "date_naissance": {
+      "$date": "2001-06-12T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 10
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 18
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 20
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E132",
+    "nom": "Jebli",
+    "prenom": "Kenza",
+    "date_naissance": {
+      "$date": "2001-08-06T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 17
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 13
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E133",
+    "nom": "Kettani",
+    "prenom": "Ayoub",
+    "date_naissance": {
+      "$date": "2005-04-06T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 18
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 14
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E134",
+    "nom": "Lahlou",
+    "prenom": "Rania",
+    "date_naissance": {
+      "$date": "2004-07-04T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 16
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 13
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 14
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 14
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E135",
+    "nom": "Mansouri",
+    "prenom": "Ilyas",
+    "date_naissance": {
+      "$date": "2005-02-19T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 18
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 17
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E136",
+    "nom": "Naciri",
+    "prenom": "Aya",
+    "date_naissance": {
+      "$date": "2005-03-26T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 18
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 17
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 16
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E137",
+    "nom": "Ouazzani",
+    "prenom": "Reda",
+    "date_naissance": {
+      "$date": "2001-02-06T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 17
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 18
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 14
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 17
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E138",
+    "nom": "Qadiri",
+    "prenom": "Lina",
+    "date_naissance": {
+      "$date": "2005-05-16T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 11
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 20
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E139",
+    "nom": "Rami",
+    "prenom": "Adam",
+    "date_naissance": {
+      "$date": "2002-03-08T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 16
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 12
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 17
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E140",
+    "nom": "Saidi",
+    "prenom": "Meryem",
+    "date_naissance": {
+      "$date": "2005-01-22T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 19
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 18
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E141",
+    "nom": "Tazi",
+    "prenom": "Bilal",
+    "date_naissance": {
+      "$date": "2001-05-09T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 19
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 10
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E142",
+    "nom": "Berrada",
+    "prenom": "Sara",
+    "date_naissance": {
+      "$date": "2000-01-22T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 15
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 20
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 19
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 19
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E143",
+    "nom": "Zniber",
+    "prenom": "Zakaria",
+    "date_naissance": {
+      "$date": "2005-04-21T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 19
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 12
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 19
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E144",
+    "nom": "Amrani",
+    "prenom": "Douae",
+    "date_naissance": {
+      "$date": "2001-07-08T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 19
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 14
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 18
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 16
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E145",
+    "nom": "Benjelloun",
+    "prenom": "Othmane",
+    "date_naissance": {
+      "$date": "2004-03-20T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 10
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 11
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 16
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E146",
+    "nom": "Cherkaoui",
+    "prenom": "Chaimae",
+    "date_naissance": {
+      "$date": "2003-12-18T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 10
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 10
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E147",
+    "nom": "Filali",
+    "prenom": "Ismail",
+    "date_naissance": {
+      "$date": "2003-08-28T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 11
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 17
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 17
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 19
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E148",
+    "nom": "Guessous",
+    "prenom": "Malak",
+    "date_naissance": {
+      "$date": "2003-10-09T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 17
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 19
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 13
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 20
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E149",
+    "nom": "Hajji",
+    "prenom": "Walid",
+    "date_naissance": {
+      "$date": "2002-03-11T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 20
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 12
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 10
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 20
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E150",
+    "nom": "Lamrani",
+    "prenom": "Ines",
+    "date_naissance": {
+      "$date": "2000-03-24T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 12
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 20
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 18
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 13
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E151",
+    "nom": "Moussaoui",
+    "prenom": "Karim",
+    "date_naissance": {
+      "$date": "2003-01-22T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 16
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 18
+      },
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 16
+      },
+      {
+        "nom": "Informatique",
+        "code": "INF101",
+        "note": 11
+      }
+    ]
+  },
+  {
+    "numero_inscription": "E152",
+    "nom": "Sbai",
+    "prenom": "Yasmine",
+    "date_naissance": {
+      "$date": "2001-12-16T00:00:00Z"
+    },
+    "cours": [
+      {
+        "nom": "Chimie",
+        "code": "CHM101",
+        "note": 14
+      },
+      {
+        "nom": "Mathématiques",
+        "code": "MATH101",
+        "note": 17
+      },
+      {
+        "nom": "Physique",
+        "code": "PHY101",
+        "note": 17
+      }
+    ]
+  }
+]

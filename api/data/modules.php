@@ -160,4 +160,38 @@ return [
             ],
         ],
     ],
+    [
+        'id'          => 'nosql',
+        'code'        => 'NoSQL',
+        'titre'       => 'Bases de données NoSQL : MongoDB',
+        'sous_titre'  => 'Documents, collections, tableaux et upsert',
+        'description' => "Stocker et manipuler des documents JSON avec MongoDB : création de collections, import de données Mockaroo, recherches, mises à jour, suppressions, upsert et opérateurs de tableaux, testés avec mongosh.",
+        'sections'    => [
+            [
+                'badge'  => 'Atelier 1',
+                'titre'  => 'Gestion des étudiants avec Mockaroo et mongoimport',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 1', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-1-etudiants']]],
+                    ['titre' => 'Script mongosh', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/nosql/atelier1.js']]],
+                    ['titre' => 'Données Mockaroo', 'liens' => [['texte' => 'etudiants.json', 'url' => '/files/nosql/etudiants.json']]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 2',
+                'titre'  => 'Mise à jour, suppression et upsert',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 2', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-2-update-upsert']]],
+                    ['titre' => 'Script mongosh', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/nosql/atelier2.js']]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 3',
+                'titre'  => 'Manipulation des tableaux (arrays)',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 3', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-3-tableaux']]],
+                    ['titre' => 'Script mongosh', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/nosql/atelier3.js']]],
+                ],
+            ],
+        ],
+    ],
 ];

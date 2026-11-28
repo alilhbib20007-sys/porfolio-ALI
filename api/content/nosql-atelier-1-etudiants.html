@@ -1,0 +1,143 @@
+<blockquote>
+<p><strong>Exécuté sur MongoDB :</strong> MongoDB 8.0.16 et mongosh 2.5.8 (serveur local), base <code>gestion_etudiants</code>. Chaque commande ci-dessous est suivie de sa vraie sortie. Fichiers : <a href="/files/nosql/atelier1.js">script mongosh</a> · <a href="/files/nosql/etudiants.json">données importées</a> · <a href="/files/nosql/atelier1-resultats.txt">résultats bruts</a>.</p>
+</blockquote>
+<p><strong>Cas d'utilisation :</strong> gérer les étudiants d'une école. Chaque étudiant a un numéro d'inscription, un nom, un prénom, une date de naissance et une liste de cours (nom, code, note finale).</p>
+<h2 id="creation-de-la-base-et-de-la-collection">Création de la base et de la collection</h2>
+<p><code>use gestion_etudiants</code> sélectionne la base ; MongoDB ne la crée réellement qu'au premier enregistrement. <code>createCollection</code> crée la collection vide.</p>
+<p><strong>1. Créer la collection etudiants</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>db.createCollection("etudiants")</span></code></pre></div>
+<pre class="text"><code>{"ok":1}</code></pre>
+<h2 id="importation-des-donnees-mongoimport">Importation des données (mongoimport)</h2>
+<p>Les 30 étudiants suivent la configuration Mockaroo de l'énoncé : <code>numero_inscription</code> de E123 à E152, nom, prénom, date de naissance entre 2000 et 2005, et un tableau <code>cours</code> (nom, code, note de 10 à 20). Extrait du fichier <a href="/files/nosql/etudiants.json">etudiants.json</a> :</p><div class="sourceCode" id="cb1"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  "numero_inscription": "E123",</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  "nom": "Alaoui",</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  "prenom": "Yassine",</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  "date_naissance": { "$date": "2005-09-27T00:00:00Z" },</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  "cours": [</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    { "nom": "Mathématiques", "code": "MATH101", "note": 20 },</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    { "nom": "Informatique", "code": "INF101", "note": 11 }</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><p>La date est écrite en <strong>Extended JSON</strong> (<code>{"$date": …}</code>) : <code>mongoimport</code> la transforme en vrai type Date. Avec une simple chaîne, la suppression <code>$lt: new Date("2001-01-01")</code> ne trouverait aucun document.</p><div class="sourceCode" id="cb2"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>mongoimport --db gestion_etudiants --collection etudiants --file "etudiants.json" --jsonArray</span></code></pre></div><pre class="text"><code>30 document(s) imported successfully. 0 document(s) failed to import.</code></pre><p><code>--jsonArray</code> indique que le fichier contient un tableau JSON. L'énoncé écrit <code>--db tp1</code> ; j'ai gardé <code>gestion_etudiants</code> pour rester dans la base créée à l'étape 1.</p>
+<p><strong>2. Nombre de documents importés</strong></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.countDocuments()</span></code></pre></div>
+<pre class="text"><code>30</code></pre>
+<h2 id="requetes-de-recherche-et-d-affichage">Requêtes de recherche et d'affichage</h2>
+<p><strong>3. Afficher tous les étudiants (5 premiers ici)</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({}, { _id: 0 }).limit(5)</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E124","nom":"Bennani","prenom":"Salma","date_naissance":{"$date":"2005-07-03T00:00:00Z"},"cours":[{"nom":"Informatique","code":"INF101","note":19},{"nom":"Chimie","code":"CHM101","note":17}]}
+{"numero_inscription":"E125","nom":"Chraibi","prenom":"Omar","date_naissance":{"$date":"2000-11-26T00:00:00Z"},"cours":[{"nom":"Mathématiques","code":"MATH101","note":11},{"nom":"Chimie","code":"CHM101","note":14}]}
+{"numero_inscription":"E139","nom":"Rami","prenom":"Adam","date_naissance":{"$date":"2002-03-08T00:00:00Z"},"cours":[{"nom":"Informatique","code":"INF101","note":16},{"nom":"Physique","code":"PHY101","note":12},{"nom":"Mathématiques","code":"MATH101","note":17}]}
+{"numero_inscription":"E140","nom":"Saidi","prenom":"Meryem","date_naissance":{"$date":"2005-01-22T00:00:00Z"},"cours":[{"nom":"Mathématiques","code":"MATH101","note":19},{"nom":"Informatique","code":"INF101","note":18}]}
+{"numero_inscription":"E141","nom":"Tazi","prenom":"Bilal","date_naissance":{"$date":"2001-05-09T00:00:00Z"},"cours":[{"nom":"Physique","code":"PHY101","note":19},{"nom":"Mathématiques","code":"MATH101","note":10}]}
+(5 document(s))</code></pre>
+<p>Dans <code>mongosh</code>, <code>.pretty()</code> n'est plus nécessaire : l'affichage est déjà lisible. La projection <code>{ _id: 0 }</code> masque l'identifiant.</p>
+<p><strong>4. Étudiants inscrits en Mathématiques</strong></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({ "cours.nom": "Mathématiques" }, { _id: 0, numero_inscription: 1, nom: 1, prenom: 1 })</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E125","nom":"Chraibi","prenom":"Omar"}
+{"numero_inscription":"E139","nom":"Rami","prenom":"Adam"}
+{"numero_inscription":"E140","nom":"Saidi","prenom":"Meryem"}
+{"numero_inscription":"E141","nom":"Tazi","prenom":"Bilal"}
+{"numero_inscription":"E130","nom":"Haddad","prenom":"Nour"}
+{"numero_inscription":"E143","nom":"Zniber","prenom":"Zakaria"}
+… 24 document(s au total, voir les résultats bruts</code></pre>
+<p><code>"cours.nom"</code> (notation pointée) cherche dans <strong>chaque élément</strong> du tableau : il suffit qu'un cours s'appelle Mathématiques.</p>
+<p><strong>5. Trier les étudiants par nom (ordre alphabétique)</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({}, { _id: 0, nom: 1, prenom: 1 }).sort({ nom: 1 })</span></code></pre></div>
+<pre class="text"><code>{"nom":"Alaoui","prenom":"Yassine"}
+{"nom":"Amrani","prenom":"Douae"}
+{"nom":"Benjelloun","prenom":"Othmane"}
+{"nom":"Bennani","prenom":"Salma"}
+{"nom":"Berrada","prenom":"Sara"}
+{"nom":"Cherkaoui","prenom":"Chaimae"}
+… 30 document(s au total, voir les résultats bruts</code></pre>
+<p><code>sort({ nom: 1 })</code> : 1 = croissant (A → Z), −1 = décroissant.</p>
+<p><strong>6. Note supérieure à 15 en Mathématiques (requête de l'énoncé)</strong></p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({ "cours.nom": "Mathématiques", "cours.note": { $gt: 15 } }, { _id: 0, numero_inscription: 1, nom: 1, cours: 1 })</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E139","nom":"Rami","cours":[{"nom":"Informatique","code":"INF101","note":16},{"nom":"Physique","code":"PHY101","note":12},{"nom":"Mathématiques","code":"MATH101","note":17}]}
+{"numero_inscription":"E140","nom":"Saidi","cours":[{"nom":"Mathématiques","code":"MATH101","note":19},{"nom":"Informatique","code":"INF101","note":18}]}
+{"numero_inscription":"E141","nom":"Tazi","cours":[{"nom":"Physique","code":"PHY101","note":19},{"nom":"Mathématiques","code":"MATH101","note":10}]}
+{"numero_inscription":"E130","nom":"Haddad","cours":[{"nom":"Informatique","code":"INF101","note":18},{"nom":"Mathématiques","code":"MATH101","note":14},{"nom":"Physique","code":"PHY101","note":16},{"nom":"Chimie","code":"CHM101","note":19}]}
+{"numero_inscription":"E143","nom":"Zniber","cours":[{"nom":"Physique","code":"PHY101","note":19},{"nom":"Chimie","code":"CHM101","note":12},{"nom":"Mathématiques","code":"MATH101","note":19}]}
+{"numero_inscription":"E142","nom":"Berrada","cours":[{"nom":"Chimie","code":"CHM101","note":15},{"nom":"Informatique","code":"INF101","note":20},{"nom":"Physique","code":"PHY101","note":19},{"nom":"Mathématiques","code":"MATH101","note":19}]}
+… 22 document(s au total, voir les résultats bruts</code></pre>
+<p>⚠ Cette requête de l'énoncé donne <strong>22</strong> étudiants : les deux conditions peuvent être vérifiées par <strong>deux cours différents</strong>. Exemple : E126 a 15 en Mathématiques mais 20 en Informatique, il est quand même retourné.</p>
+<p><strong>Version exacte avec $elemMatch (le même cours doit vérifier les deux conditions)</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({ cours: { $elemMatch: { nom: "Mathématiques", note: { $gt: 15 } } } }, { _id: 0, numero_inscription: 1, nom: 1, cours: 1 })</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E139","nom":"Rami","cours":[{"nom":"Informatique","code":"INF101","note":16},{"nom":"Physique","code":"PHY101","note":12},{"nom":"Mathématiques","code":"MATH101","note":17}]}
+{"numero_inscription":"E140","nom":"Saidi","cours":[{"nom":"Mathématiques","code":"MATH101","note":19},{"nom":"Informatique","code":"INF101","note":18}]}
+{"numero_inscription":"E143","nom":"Zniber","cours":[{"nom":"Physique","code":"PHY101","note":19},{"nom":"Chimie","code":"CHM101","note":12},{"nom":"Mathématiques","code":"MATH101","note":19}]}
+{"numero_inscription":"E142","nom":"Berrada","cours":[{"nom":"Chimie","code":"CHM101","note":15},{"nom":"Informatique","code":"INF101","note":20},{"nom":"Physique","code":"PHY101","note":19},{"nom":"Mathématiques","code":"MATH101","note":19}]}
+{"numero_inscription":"E145","nom":"Benjelloun","cours":[{"nom":"Physique","code":"PHY101","note":10},{"nom":"Chimie","code":"CHM101","note":11},{"nom":"Mathématiques","code":"MATH101","note":16}]}
+{"numero_inscription":"E147","nom":"Filali","cours":[{"nom":"Informatique","code":"INF101","note":11},{"nom":"Physique","code":"PHY101","note":17},{"nom":"Chimie","code":"CHM101","note":17},{"nom":"Mathématiques","code":"MATH101","note":19}]}
+… 13 document(s au total, voir les résultats bruts</code></pre>
+<p>Avec <code>$elemMatch</code>, un <strong>même</strong> élément du tableau doit vérifier les deux conditions : 13 étudiants seulement, tous avec une vraie note de Mathématiques &gt; 15.</p>
+<h2 id="mise-a-jour-des-documents">Mise à jour des documents</h2>
+<p><strong>7. Mettre la note de Mathématiques de E123 à 19</strong></p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.updateOne(</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  { numero_inscription: "E123", "cours.nom": "Mathématiques" },</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  { $set: { "cours.$.note": 19 } }</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}</code></pre>
+<p>L'opérateur positionnel <code>$</code> désigne l'élément du tableau qui a vérifié le filtre (<code>"cours.nom": "Mathématiques"</code>) : seule la note de Mathématiques passe de 20 à 19.</p>
+<p><strong>Vérification</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({ numero_inscription: "E123" }, { _id: 0, numero_inscription: 1, cours: 1 })</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E123","cours":[{"nom":"Mathématiques","code":"MATH101","note":19},{"nom":"Informatique","code":"INF101","note":11}]}
+(1 document(s))</code></pre>
+<p><strong>8. Ajouter le cours Anglais à E124</strong></p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.updateOne(</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  { numero_inscription: "E124" },</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  { $push: { cours: { nom: "Anglais", code: "ENG101", note: 15 } } }</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}</code></pre>
+<p><code>$push</code> ajoute un élément à la fin du tableau <code>cours</code>.</p>
+<p><strong>Vérification</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({ numero_inscription: "E124" }, { _id: 0, numero_inscription: 1, cours: 1 })</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E124","cours":[{"nom":"Informatique","code":"INF101","note":19},{"nom":"Chimie","code":"CHM101","note":17},{"nom":"Anglais","code":"ENG101","note":15}]}
+(1 document(s))</code></pre>
+<p><strong>9. Ajouter des dates de présence à E125 sans doublon</strong></p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.updateOne(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  { numero_inscription: "E125" },</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  { $addToSet: { presences: { $each: ["2023-09-15", "2023-09-16"] } } }</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}</code></pre>
+<p><strong>Relancer la même requête : rien n'est modifié</strong></p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.updateOne(</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  { numero_inscription: "E125" },</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  { $addToSet: { presences: { $each: ["2023-09-15", "2023-09-16"] } } }</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":0,"upsertedCount":0}</code></pre>
+<p><code>$addToSet</code> avec <code>$each</code> ajoute plusieurs valeurs <strong>sans doublon</strong> : la 2e exécution donne <code>modifiedCount: 0</code>.</p>
+<p><strong>10. Supprimer le dernier cours de E125 ($pop: 1)</strong></p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.updateOne(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  { numero_inscription: "E125" },</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  { $pop: { cours: 1 } }</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}</code></pre>
+<p><code>$pop: 1</code> supprime le <strong>dernier</strong> élément du tableau (<code>$pop: -1</code> supprimerait le premier).</p>
+<p><strong>Vérification</strong></p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({ numero_inscription: "E125" }, { _id: 0, numero_inscription: 1, cours: 1, presences: 1 })</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E125","cours":[{"nom":"Mathématiques","code":"MATH101","note":11}],"presences":["2023-09-15","2023-09-16"]}
+(1 document(s))</code></pre>
+<h2 id="suppression-de-documents">Suppression de documents</h2>
+<p><strong>11. Supprimer l'étudiant E125</strong></p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.deleteOne({ numero_inscription: "E125" })</span></code></pre></div>
+<pre class="text"><code>{"acknowledged":true,"deletedCount":1}</code></pre>
+<p><strong>Étudiants nés avant 2001 (vérification avant suppression)</strong></p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.find({ date_naissance: { $lt: new Date("2001-01-01") } }, { _id: 0, numero_inscription: 1, nom: 1, date_naissance: 1 })</span></code></pre></div>
+<pre class="text"><code>{"numero_inscription":"E142","nom":"Berrada","date_naissance":{"$date":"2000-01-22T00:00:00Z"}}
+{"numero_inscription":"E150","nom":"Lamrani","date_naissance":{"$date":"2000-03-24T00:00:00Z"}}
+(2 document(s))</code></pre>
+<p><strong>12. Supprimer tous les étudiants nés avant 2001</strong></p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.deleteMany({ date_naissance: { $lt: new Date("2001-01-01") } })</span></code></pre></div>
+<pre class="text"><code>{"acknowledged":true,"deletedCount":2}</code></pre>
+<p>Toujours vérifier avec <code>find()</code> le même filtre avant un <code>deleteMany()</code> : ici 2 étudiants nés en 2000.</p>
+<p><strong>13. Nombre d'étudiants restants</strong></p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>db.etudiants.countDocuments()</span></code></pre></div>
+<pre class="text"><code>27</code></pre>
+<h2 id="a-retenir">À retenir</h2>
+<ul>
+<li><code>find(filtre, projection)</code> recherche ; <code>sort()</code> trie ; la notation pointée cherche dans les tableaux et les sous-documents.</li>
+<li><code>$set</code> + <code>$</code> modifie un élément précis d'un tableau ; <code>$push</code> ajoute ; <code>$addToSet</code> ajoute sans doublon ; <code>$pop</code> retire le premier ou le dernier.</li>
+<li><code>deleteOne()</code> supprime un seul document, <code>deleteMany()</code> tous ceux qui vérifient le filtre.</li>
+<li><code>mongoimport --jsonArray</code> charge un fichier JSON généré par Mockaroo ; les dates doivent être de vrais types Date pour être comparées.</li>
+</ul>

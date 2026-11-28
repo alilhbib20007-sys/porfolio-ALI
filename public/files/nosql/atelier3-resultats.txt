@@ -1,0 +1,481 @@
+Atelier 3 MongoDB : manipulation des tableaux (arrays)
+Résultats bruts de mongosh 2.5.8 / MongoDB 8.0.16 (serveur local), base gestion_technologies
+
+#### Préparation de la collection
+
+// p1. Créer la collection
+db.createCollection("technologies")
+{"ok":1}
+
+// p2. Insérer les 8 documents
+db.technologies.insertMany([
+  { team: "Evan You", tags: ["vue", "js", "frontend"], skills: [{ nom: "Vue", niveau: 5 }, { nom: "Node", niveau: 4 }] },
+  { team: "Evan You", tags: ["vue", "javascript", "frontend"], skills: [{ nom: "Vue", niveau: 6 }, { nom: "JavaScript", niveau: 5 }] },
+  { team: "Dan Abramov", tags: ["react", "js"], skills: [{ nom: "React", niveau: 5 }, { nom: "JavaScript", niveau: 4 }] },
+  { team: "Dan Abramov", tags: ["react", "frontend", "redux"], skills: [{ nom: "React", niveau: 6 }, { nom: "Redux", niveau: 4 }] },
+  { team: "Angular Team", tags: ["angular", "typescript", "frontend"], skills: [{ nom: "Angular", niveau: 5 }, { nom: "TypeScript", niveau: 6 }] },
+  { team: "Node Team", tags: ["node", "javascript", "backend"], skills: [{ nom: "Node", niveau: 6 }, { nom: "Express", niveau: 5 }] },
+  { team: "Python Team", tags: ["python", "backend", "data"], skills: [{ nom: "Python", niveau: 6 }, { nom: "Django", niveau: 4 }] },
+  { team: "DevOps Team", tags: ["docker", "devops", "cloud"], skills: [{ nom: "Docker", niveau: 5 }, { nom: "Kubernetes", niveau: 3 }] }
+])
+{"acknowledged":true,"insertedIds":{"0":{"$oid":"6b0acb50610b4e89ebcebea4"},"1":{"$oid":"6b0acb50610b4e89ebcebea5"},"2":{"$oid":"6b0acb50610b4e89ebcebea6"},"3":{"$oid":"6b0acb50610b4e89ebcebea7"},"4":{"$oid":"6b0acb50610b4e89ebcebea8"},"5":{"$oid":"6b0acb50610b4e89ebcebea9"},"6":{"$oid":"6b0acb50610b4e89ebcebeaa"},"7":{"$oid":"6b0acb50610b4e89ebcebeab"}}}
+
+#### Partie A : recherche dans les tableaux
+
+// 1. tags contient "vue"
+db.technologies.find({ tags: "vue" }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+(2 document(s))
+
+// 2. tags contient "react"
+db.technologies.find({ tags: "react" }, { _id: 0, team: 1, tags: 1 })
+{"team":"Dan Abramov","tags":["react","js"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"]}
+(2 document(s))
+
+// 3. tags contient "backend"
+db.technologies.find({ tags: "backend" }, { _id: 0, team: 1, tags: 1 })
+{"team":"Node Team","tags":["node","javascript","backend"]}
+{"team":"Python Team","tags":["python","backend","data"]}
+(2 document(s))
+
+// 4. "vue" ou "react" ($in)
+db.technologies.find({ tags: { $in: ["vue", "react"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+{"team":"Dan Abramov","tags":["react","js"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"]}
+(4 document(s))
+
+// 5. "docker" ou "python" ($in)
+db.technologies.find({ tags: { $in: ["docker", "python"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Python Team","tags":["python","backend","data"]}
+{"team":"DevOps Team","tags":["docker","devops","cloud"]}
+(2 document(s))
+
+// 6. "frontend", "backend" ou "data" ($in)
+db.technologies.find({ tags: { $in: ["frontend", "backend", "data"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"]}
+{"team":"Angular Team","tags":["angular","typescript","frontend"]}
+{"team":"Node Team","tags":["node","javascript","backend"]}
+{"team":"Python Team","tags":["python","backend","data"]}
+(6 document(s))
+
+// 7. ni "angular" ni "react" ($nin)
+db.technologies.find({ tags: { $nin: ["angular", "react"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+{"team":"Node Team","tags":["node","javascript","backend"]}
+{"team":"Python Team","tags":["python","backend","data"]}
+{"team":"DevOps Team","tags":["docker","devops","cloud"]}
+(5 document(s))
+
+// 8. ni "docker" ni "cloud" ($nin)
+db.technologies.find({ tags: { $nin: ["docker", "cloud"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+{"team":"Dan Abramov","tags":["react","js"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"]}
+{"team":"Angular Team","tags":["angular","typescript","frontend"]}
+{"team":"Node Team","tags":["node","javascript","backend"]}
+{"team":"Python Team","tags":["python","backend","data"]}
+(7 document(s))
+
+// 9. ni "frontend" ni "backend" ($nin)
+db.technologies.find({ tags: { $nin: ["frontend", "backend"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Dan Abramov","tags":["react","js"]}
+{"team":"DevOps Team","tags":["docker","devops","cloud"]}
+(2 document(s))
+
+// 10. "vue" et "frontend" ($all)
+db.technologies.find({ tags: { $all: ["vue", "frontend"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+(2 document(s))
+
+// 11. "react" et "js" ($all)
+db.technologies.find({ tags: { $all: ["react", "js"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Dan Abramov","tags":["react","js"]}
+(1 document(s))
+
+// 12. "docker" et "cloud" ($all)
+db.technologies.find({ tags: { $all: ["docker", "cloud"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"DevOps Team","tags":["docker","devops","cloud"]}
+(1 document(s))
+
+// 13. Compétence Vue niveau ≥ 5 ($elemMatch)
+db.technologies.find({ skills: { $elemMatch: { nom: "Vue", niveau: { $gte: 5 } } } }, { _id: 0, team: 1, skills: 1 })
+{"team":"Evan You","skills":[{"nom":"Vue","niveau":5},{"nom":"Node","niveau":4}]}
+{"team":"Evan You","skills":[{"nom":"Vue","niveau":6},{"nom":"JavaScript","niveau":5}]}
+(2 document(s))
+
+// 14. Compétence React niveau ≥ 6
+db.technologies.find({ skills: { $elemMatch: { nom: "React", niveau: { $gte: 6 } } } }, { _id: 0, team: 1, skills: 1 })
+{"team":"Dan Abramov","skills":[{"nom":"React","niveau":6},{"nom":"Redux","niveau":4}]}
+(1 document(s))
+
+// 15. Compétence Node niveau ≥ 4
+db.technologies.find({ skills: { $elemMatch: { nom: "Node", niveau: { $gte: 4 } } } }, { _id: 0, team: 1, skills: 1 })
+{"team":"Evan You","skills":[{"nom":"Vue","niveau":5},{"nom":"Node","niveau":4}]}
+{"team":"Node Team","skills":[{"nom":"Node","niveau":6},{"nom":"Express","niveau":5}]}
+(2 document(s))
+
+// 16. Compétence JavaScript niveau ≥ 5
+db.technologies.find({ skills: { $elemMatch: { nom: "JavaScript", niveau: { $gte: 5 } } } }, { _id: 0, team: 1, skills: 1 })
+{"team":"Evan You","skills":[{"nom":"Vue","niveau":6},{"nom":"JavaScript","niveau":5}]}
+(1 document(s))
+
+// 17. tags contient exactement 2 éléments ($size)
+db.technologies.find({ tags: { $size: 2 } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Dan Abramov","tags":["react","js"]}
+(1 document(s))
+
+// 18. tags contient exactement 3 éléments
+db.technologies.find({ tags: { $size: 3 } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"]}
+{"team":"Angular Team","tags":["angular","typescript","frontend"]}
+{"team":"Node Team","tags":["node","javascript","backend"]}
+{"team":"Python Team","tags":["python","backend","data"]}
+{"team":"DevOps Team","tags":["docker","devops","cloud"]}
+(7 document(s))
+
+// 19. skills contient exactement 2 compétences
+db.technologies.countDocuments({ skills: { $size: 2 } })
+8
+
+#### Partie B : mise à jour des tableaux
+
+// 21. Ajouter "ai" au premier document Evan You ($push)
+db.technologies.updateOne({ team: "Evan You" }, { $push: { tags: "ai" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 22. Ajouter "typescript" à Dan Abramov
+db.technologies.updateOne({ team: "Dan Abramov" }, { $push: { tags: "typescript" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 23. Ajouter "testing" à Node Team
+db.technologies.updateOne({ team: "Node Team" }, { $push: { tags: "testing" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 23q. Question : $push d'un tag déjà présent ("vue" sur Evan You)
+db.technologies.updateOne({ team: "Evan You" }, { $push: { tags: "vue" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 23v. Le tag vue apparaît deux fois
+db.technologies.find({ team: "Evan You" }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend","ai","vue"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+(2 document(s))
+
+// 24. Ajouter "vue" à Evan You ($addToSet)
+db.technologies.updateOne({ team: "Evan You" }, { $addToSet: { tags: "vue" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":0,"upsertedCount":0}
+
+// 25. Ajouter "react" à Dan Abramov ($addToSet)
+db.technologies.updateOne({ team: "Dan Abramov" }, { $addToSet: { tags: "react" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":0,"upsertedCount":0}
+
+// 26. Ajouter "cloud" à DevOps Team ($addToSet)
+db.technologies.updateOne({ team: "DevOps Team" }, { $addToSet: { tags: "cloud" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":0,"upsertedCount":0}
+
+// 27. Requête 26 exécutée une 2e fois
+db.technologies.updateOne({ team: "DevOps Team" }, { $addToSet: { tags: "cloud" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":0,"upsertedCount":0}
+
+// 28. Retirer "frontend" de Evan You ($pull)
+db.technologies.updateOne({ team: "Evan You" }, { $pull: { tags: "frontend" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 29. Retirer "js" de Dan Abramov
+db.technologies.updateOne({ team: "Dan Abramov" }, { $pull: { tags: "js" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 30. Retirer "cloud" de DevOps Team
+db.technologies.updateOne({ team: "DevOps Team" }, { $pull: { tags: "cloud" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 31. Retirer la compétence Redux de Dan Abramov
+db.technologies.updateOne({ team: "Dan Abramov", "skills.nom": "Redux" }, { $pull: { skills: { nom: "Redux" } } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 32. Evan You : Vue → 6 (opérateur positionnel $)
+db.technologies.updateOne(
+  { team: "Evan You", skills: { $elemMatch: { nom: "Vue" } } },
+  { $set: { "skills.$.niveau": 6 } }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 33. Dan Abramov : React → 7
+db.technologies.updateOne(
+  { team: "Dan Abramov", skills: { $elemMatch: { nom: "React" } } },
+  { $set: { "skills.$.niveau": 7 } }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 34. Node Team : Node → 8
+db.technologies.updateOne(
+  { team: "Node Team", skills: { $elemMatch: { nom: "Node" } } },
+  { $set: { "skills.$.niveau": 8 } }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 35. Python Team : Python → 7
+db.technologies.updateOne(
+  { team: "Python Team", skills: { $elemMatch: { nom: "Python" } } },
+  { $set: { "skills.$.niveau": 7 } }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// Bv. État après la partie B
+db.technologies.find({}, { _id: 0 })
+{"team":"Evan You","tags":["vue","js","ai","vue"],"skills":[{"nom":"Vue","niveau":6},{"nom":"Node","niveau":4}]}
+{"team":"Evan You","tags":["vue","javascript","frontend"],"skills":[{"nom":"Vue","niveau":6},{"nom":"JavaScript","niveau":5}]}
+{"team":"Dan Abramov","tags":["react","typescript"],"skills":[{"nom":"React","niveau":7},{"nom":"JavaScript","niveau":4}]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"],"skills":[{"nom":"React","niveau":6}]}
+{"team":"Angular Team","tags":["angular","typescript","frontend"],"skills":[{"nom":"Angular","niveau":5},{"nom":"TypeScript","niveau":6}]}
+{"team":"Node Team","tags":["node","javascript","backend","testing"],"skills":[{"nom":"Node","niveau":8},{"nom":"Express","niveau":5}]}
+{"team":"Python Team","tags":["python","backend","data"],"skills":[{"nom":"Python","niveau":7},{"nom":"Django","niveau":4}]}
+{"team":"DevOps Team","tags":["docker","devops"],"skills":[{"nom":"Docker","niveau":5},{"nom":"Kubernetes","niveau":3}]}
+(8 document(s))
+
+#### Partie C : updateMany() avec les tableaux
+
+// 36. Ajouter "modern" à tous les documents "frontend"
+db.technologies.updateMany({ tags: "frontend" }, { $addToSet: { tags: "modern" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":3,"modifiedCount":3,"upsertedCount":0}
+
+// 37. Ajouter "javascript" à tous les Evan You
+db.technologies.updateMany({ team: "Evan You" }, { $addToSet: { tags: "javascript" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":1,"upsertedCount":0}
+
+// 38. Retirer "js" de tous les documents
+db.technologies.updateMany({ tags: "js" }, { $pull: { tags: "js" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 39. Ajouter "training" à tous les documents "backend"
+db.technologies.updateMany({ tags: "backend" }, { $addToSet: { tags: "training" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 40. JavaScript → 7 dans tous les documents
+db.technologies.updateMany(
+  { "skills.nom": "JavaScript" },
+  { $set: { "skills.$[s].niveau": 7 } },
+  { arrayFilters: [{ "s.nom": "JavaScript" }] }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// Cv. État après la partie C
+db.technologies.find({}, { _id: 0 })
+{"team":"Evan You","tags":["vue","ai","vue","javascript"],"skills":[{"nom":"Vue","niveau":6},{"nom":"Node","niveau":4}]}
+{"team":"Evan You","tags":["vue","javascript","frontend","modern"],"skills":[{"nom":"Vue","niveau":6},{"nom":"JavaScript","niveau":7}]}
+{"team":"Dan Abramov","tags":["react","typescript"],"skills":[{"nom":"React","niveau":7},{"nom":"JavaScript","niveau":7}]}
+{"team":"Dan Abramov","tags":["react","frontend","redux","modern"],"skills":[{"nom":"React","niveau":6}]}
+{"team":"Angular Team","tags":["angular","typescript","frontend","modern"],"skills":[{"nom":"Angular","niveau":5},{"nom":"TypeScript","niveau":6}]}
+{"team":"Node Team","tags":["node","javascript","backend","testing","training"],"skills":[{"nom":"Node","niveau":8},{"nom":"Express","niveau":5}]}
+{"team":"Python Team","tags":["python","backend","data","training"],"skills":[{"nom":"Python","niveau":7},{"nom":"Django","niveau":4}]}
+{"team":"DevOps Team","tags":["docker","devops"],"skills":[{"nom":"Docker","niveau":5},{"nom":"Kubernetes","niveau":3}]}
+(8 document(s))
+
+#### Partie D : suppression des documents
+
+// 41. Supprimer Python Team
+db.technologies.deleteOne({ team: "Python Team" })
+{"acknowledged":true,"deletedCount":1}
+
+// 42. Supprimer UN document avec "docker"
+db.technologies.deleteOne({ tags: "docker" })
+{"acknowledged":true,"deletedCount":1}
+
+// 43. Supprimer UN document avec la compétence Angular
+db.technologies.deleteOne({ "skills.nom": "Angular" })
+{"acknowledged":true,"deletedCount":1}
+
+// 44a. Vérification : documents "backend"
+db.technologies.find({ tags: "backend" }, { _id: 0, team: 1, tags: 1 })
+{"team":"Node Team","tags":["node","javascript","backend","testing","training"]}
+(1 document(s))
+
+// 44. Supprimer tous les documents "backend"
+db.technologies.deleteMany({ tags: "backend" })
+{"acknowledged":true,"deletedCount":1}
+
+// 45a. Vérification : documents "frontend"
+db.technologies.find({ tags: "frontend" }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","javascript","frontend","modern"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux","modern"]}
+(2 document(s))
+
+// 45. Supprimer tous les documents "frontend"
+db.technologies.deleteMany({ tags: "frontend" })
+{"acknowledged":true,"deletedCount":2}
+
+// 46a. Vérification : "react" et "js"
+db.technologies.find({ tags: { $all: ["react", "js"] } }, { _id: 0, team: 1, tags: 1 })
+(0 document(s))
+
+// 46. Supprimer "react" et "js"
+db.technologies.deleteMany({ tags: { $all: ["react", "js"] } })
+{"acknowledged":true,"deletedCount":0}
+
+// 47a. Vérification : une compétence de niveau ≤ 3
+db.technologies.find({ "skills.niveau": { $lte: 3 } }, { _id: 0, team: 1, skills: 1 })
+(0 document(s))
+
+// 47. Supprimer ces documents
+db.technologies.deleteMany({ "skills.niveau": { $lte: 3 } })
+{"acknowledged":true,"deletedCount":0}
+
+// Dv. Documents restants
+db.technologies.find({}, { _id: 0 })
+{"team":"Evan You","tags":["vue","ai","vue","javascript"],"skills":[{"nom":"Vue","niveau":6},{"nom":"Node","niveau":4}]}
+{"team":"Dan Abramov","tags":["react","typescript"],"skills":[{"nom":"React","niveau":7},{"nom":"JavaScript","niveau":7}]}
+(2 document(s))
+
+#### Partie E : upsert avec les tableaux
+
+// 48. Next.js Team
+db.technologies.updateOne(
+  { team: "Next.js Team" },
+  { $addToSet: { tags: { $each: ["react", "frontend", "ssr"] } } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":{"$oid":"6b0acb5033f23e7bb8a52153"},"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// 49. Vue Team (1re exécution)
+db.technologies.updateOne(
+  { team: "Vue Team" },
+  { $addToSet: { tags: { $each: ["vue", "javascript", "frontend"] } } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":{"$oid":"6b0acb5033f23e7bb8a52154"},"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// 49b. Vue Team (2e exécution : aucun doublon)
+db.technologies.updateOne(
+  { team: "Vue Team" },
+  { $addToSet: { tags: { $each: ["vue", "javascript", "frontend"] } } },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":0,"upsertedCount":0}
+
+// Ev. Documents après la partie E
+db.technologies.find({}, { _id: 0 })
+{"team":"Evan You","tags":["vue","ai","vue","javascript"],"skills":[{"nom":"Vue","niveau":6},{"nom":"Node","niveau":4}]}
+{"team":"Dan Abramov","tags":["react","typescript"],"skills":[{"nom":"React","niveau":7},{"nom":"JavaScript","niveau":7}]}
+{"team":"Next.js Team","tags":["react","frontend","ssr"]}
+{"team":"Vue Team","tags":["vue","javascript","frontend"]}
+(4 document(s))
+
+#### Partie F : mini-projet de synthèse
+
+// F0. On repart des 8 documents de départ
+db.technologies.drop()
+true
+
+// F0b. Réinsertion
+db.technologies.insertMany([
+  { team: "Evan You", tags: ["vue", "js", "frontend"], skills: [{ nom: "Vue", niveau: 5 }, { nom: "Node", niveau: 4 }] },
+  { team: "Evan You", tags: ["vue", "javascript", "frontend"], skills: [{ nom: "Vue", niveau: 6 }, { nom: "JavaScript", niveau: 5 }] },
+  { team: "Dan Abramov", tags: ["react", "js"], skills: [{ nom: "React", niveau: 5 }, { nom: "JavaScript", niveau: 4 }] },
+  { team: "Dan Abramov", tags: ["react", "frontend", "redux"], skills: [{ nom: "React", niveau: 6 }, { nom: "Redux", niveau: 4 }] },
+  { team: "Angular Team", tags: ["angular", "typescript", "frontend"], skills: [{ nom: "Angular", niveau: 5 }, { nom: "TypeScript", niveau: 6 }] },
+  { team: "Node Team", tags: ["node", "javascript", "backend"], skills: [{ nom: "Node", niveau: 6 }, { nom: "Express", niveau: 5 }] },
+  { team: "Python Team", tags: ["python", "backend", "data"], skills: [{ nom: "Python", niveau: 6 }, { nom: "Django", niveau: 4 }] },
+  { team: "DevOps Team", tags: ["docker", "devops", "cloud"], skills: [{ nom: "Docker", niveau: 5 }, { nom: "Kubernetes", niveau: 3 }] }
+])
+{"acknowledged":true,"insertedIds":{"0":{"$oid":"6b0acb50610b4e89ebcebeac"},"1":{"$oid":"6b0acb50610b4e89ebcebead"},"2":{"$oid":"6b0acb50610b4e89ebcebeae"},"3":{"$oid":"6b0acb50610b4e89ebcebeaf"},"4":{"$oid":"6b0acb50610b4e89ebcebeb0"},"5":{"$oid":"6b0acb50610b4e89ebcebeb1"},"6":{"$oid":"6b0acb50610b4e89ebcebeb2"},"7":{"$oid":"6b0acb50610b4e89ebcebeb3"}}}
+
+// 50. Mission 1 : tag "frontend"
+db.technologies.find({ tags: "frontend" }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"]}
+{"team":"Angular Team","tags":["angular","typescript","frontend"]}
+(4 document(s))
+
+// 51. "react" ou "vue"
+db.technologies.find({ tags: { $in: ["react", "vue"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","js","frontend"]}
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+{"team":"Dan Abramov","tags":["react","js"]}
+{"team":"Dan Abramov","tags":["react","frontend","redux"]}
+(4 document(s))
+
+// 52. "javascript" et "frontend"
+db.technologies.find({ tags: { $all: ["javascript", "frontend"] } }, { _id: 0, team: 1, tags: 1 })
+{"team":"Evan You","tags":["vue","javascript","frontend"]}
+(1 document(s))
+
+// 53. Compétence React niveau ≥ 5
+db.technologies.find({ skills: { $elemMatch: { nom: "React", niveau: { $gte: 5 } } } }, { _id: 0, team: 1, skills: 1 })
+{"team":"Dan Abramov","skills":[{"nom":"React","niveau":5},{"nom":"JavaScript","niveau":4}]}
+{"team":"Dan Abramov","skills":[{"nom":"React","niveau":6},{"nom":"Redux","niveau":4}]}
+(2 document(s))
+
+// 54. Mission 2 : "web" pour tous les "frontend"
+db.technologies.updateMany({ tags: "frontend" }, { $addToSet: { tags: "web" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":4,"modifiedCount":4,"upsertedCount":0}
+
+// 55. "ai" pour Evan You sans doublon
+db.technologies.updateMany({ team: "Evan You" }, { $addToSet: { tags: "ai" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 56. Retirer "js" partout
+db.technologies.updateMany({ tags: "js" }, { $pull: { tags: "js" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 57. Vue → 8 pour Evan You
+db.technologies.updateMany(
+  { team: "Evan You", "skills.nom": "Vue" },
+  { $set: { "skills.$.niveau": 8 } }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":2,"upsertedCount":0}
+
+// 58. Ajouter MongoDB (niveau 5) à Node Team
+db.technologies.updateOne(
+  { team: "Node Team" },
+  { $push: { skills: { nom: "MongoDB", niveau: 5 } } }
+)
+{"acknowledged":true,"insertedId":null,"matchedCount":1,"modifiedCount":1,"upsertedCount":0}
+
+// 59. Mission 3 : retirer "testing" partout
+db.technologies.updateMany({ tags: "testing" }, { $pull: { tags: "testing" } })
+{"acknowledged":true,"insertedId":null,"matchedCount":0,"modifiedCount":0,"upsertedCount":0}
+
+// 60. Retirer Redux de Dan Abramov
+db.technologies.updateMany({ team: "Dan Abramov" }, { $pull: { skills: { nom: "Redux" } } })
+{"acknowledged":true,"insertedId":null,"matchedCount":2,"modifiedCount":1,"upsertedCount":0}
+
+// 61. Supprimer les documents "cloud"
+db.technologies.deleteMany({ tags: "cloud" })
+{"acknowledged":true,"deletedCount":1}
+
+// 62. Mission 4 : upsert AI Team
+db.technologies.updateOne(
+  { team: "AI Team" },
+  {
+    $set: {
+      tags: ["ai", "python", "machine-learning"],
+      skills: [{ nom: "Python", niveau: 6 }, { nom: "Machine Learning", niveau: 5 }]
+    }
+  },
+  { upsert: true }
+)
+{"acknowledged":true,"insertedId":{"$oid":"6b0acb5033f23e7bb8a52155"},"matchedCount":0,"modifiedCount":0,"upsertedCount":1}
+
+// Fv. État final
+db.technologies.find({}, { _id: 0 })
+{"team":"Evan You","tags":["vue","frontend","web","ai"],"skills":[{"nom":"Vue","niveau":8},{"nom":"Node","niveau":4}]}
+{"team":"Evan You","tags":["vue","javascript","frontend","web","ai"],"skills":[{"nom":"Vue","niveau":8},{"nom":"JavaScript","niveau":5}]}
+{"team":"Dan Abramov","tags":["react"],"skills":[{"nom":"React","niveau":5},{"nom":"JavaScript","niveau":4}]}
+{"team":"Dan Abramov","tags":["react","frontend","redux","web"],"skills":[{"nom":"React","niveau":6}]}
+{"team":"Angular Team","tags":["angular","typescript","frontend","web"],"skills":[{"nom":"Angular","niveau":5},{"nom":"TypeScript","niveau":6}]}
+{"team":"Node Team","tags":["node","javascript","backend"],"skills":[{"nom":"Node","niveau":6},{"nom":"Express","niveau":5},{"nom":"MongoDB","niveau":5}]}
+{"team":"Python Team","tags":["python","backend","data"],"skills":[{"nom":"Python","niveau":6},{"nom":"Django","niveau":4}]}
+{"team":"AI Team","skills":[{"nom":"Python","niveau":6},{"nom":"Machine Learning","niveau":5}],"tags":["ai","python","machine-learning"]}
+(8 document(s))

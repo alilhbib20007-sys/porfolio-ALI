@@ -113,4 +113,19 @@ return [
         'description' => "Sujet d'EFF (12 pts) : procédure d'insertion d'un événement avec contrôle de l'expert, fonction de coût total par expert et trigger qui interdit les inscriptions en juillet de l'année en cours.",
         'tags'        => ['MySQL', 'EFF', 'Procédures', 'Fonctions', 'Triggers', 'SIGNAL'],
     ],
+    'nosql-atelier-1-etudiants' => [
+        'titre'       => 'Atelier 1 MongoDB - Gestion des étudiants avec Mockaroo',
+        'description' => "Base gestion_etudiants : 30 étudiants générés au format Mockaroo et importés avec mongoimport, puis recherches dans un tableau, tri, filtre avec \$elemMatch, mises à jour (\$set et \$, \$push, \$addToSet, \$pop) et suppressions.",
+        'tags'        => ['MongoDB', 'mongosh', 'Mockaroo', 'mongoimport', 'find', 'Tableaux'],
+    ],
+    'nosql-atelier-2-update-upsert' => [
+        'titre'       => 'Atelier 2 MongoDB - Mise à jour, suppression et upsert',
+        'description' => "Collection stagiaires : 42 opérations exécutées dans l'ordre avec updateOne, updateMany, \$set, \$unset, \$inc, \$rename, deleteOne, deleteMany et upsert, puis réponses aux questions de synthèse.",
+        'tags'        => ['MongoDB', 'updateOne', 'updateMany', 'deleteMany', 'Upsert', '$inc', '$rename'],
+    ],
+    'nosql-atelier-3-tableaux' => [
+        'titre'       => 'Atelier 3 MongoDB - Manipulation des tableaux',
+        'description' => "Collection technologies : recherches avec \$in, \$nin, \$all, \$elemMatch et \$size, mises à jour de tableaux avec \$push, \$addToSet, \$pull et l'opérateur positionnel \$, upsert et mini-projet de synthèse (62 questions).",
+        'tags'        => ['MongoDB', 'Arrays', '$elemMatch', '$addToSet', '$pull', 'Upsert'],
+    ],
 ];
