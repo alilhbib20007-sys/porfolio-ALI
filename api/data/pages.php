@@ -70,6 +70,11 @@ return [
         'demo'        => 'https://atelier-stagiaires-jade.vercel.app',
         'tags'        => ['PHP', 'MySQL', 'Aiven', 'Cloudinary', 'Vercel'],
     ],
+    'm202-atelier-2-agile-quickannonce' => [
+        'titre'       => 'Atelier 2 - Gestion de projet Agile : Scrum sur Quick Annonce',
+        'description' => "Réponses aux 16 questions sur l'Agile et Scrum, puis Product Backlog de Quick Annonce (12 User Stories estimées en Story Points), Sprint Goal, Sprint Backlog découpé en tâches, Daily, Review et Rétrospective. Backlog fourni en CSV importable dans Jira.",
+        'tags'        => ['Agile', 'Scrum', 'Jira', 'User Stories', 'Planning Poker'],
+    ],
     'atelier-7-gitlab-sonarqube' => [
         'titre'       => 'Atelier 7 - Pipeline GitLab CI/CD + SonarQube Cloud',
         'description' => "Mini-site HTML/CSS/JavaScript analysé par SonarQube Cloud dans un pipeline GitLab CI/CD : la V1 correcte passe le Quality Gate et se déploie sur GitLab Pages, la V2 volontairement vulnérable (XSS DOM) est bloquée avant le déploiement.",

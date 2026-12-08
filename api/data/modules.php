@@ -54,6 +54,14 @@ return [
                 ],
             ],
             [
+                'badge'  => 'Atelier 2',
+                'titre'  => 'Gestion de projet Agile : Scrum sur Quick Annonce',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 2', 'liens' => [['texte' => 'Voir exercice', 'page' => 'm202-atelier-2-agile-quickannonce']]],
+                    ['titre' => 'Product Backlog Jira', 'liens' => [['texte' => 'Fichier CSV', 'url' => '/files/m202/quickannonce-product-backlog-jira.csv']]],
+                ],
+            ],
+            [
                 'badge'  => 'Atelier 3',
                 'titre'  => 'Les bases de Git',
                 'cartes' => [

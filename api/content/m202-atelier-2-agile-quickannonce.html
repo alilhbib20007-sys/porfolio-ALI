@@ -1,0 +1,86 @@
+<blockquote>
+<p>Fichier livré : <a href="/files/m202/quickannonce-product-backlog-jira.csv">Product Backlog au format CSV</a>, importable dans Jira (<em>Paramètres du système → Importation externe → CSV</em>) : 12 User Stories et 21 tâches du Sprint 1. Le prototype correspondant est le projet QuickAnnonces réalisé en PHP / MySQL / MongoDB (voir le <a href="/modules/nosql-sprint-quickannonces">sprint 5 QuickAnnonces</a>).</p>
+</blockquote>
+<p><strong>Projet :</strong> Quick Annonce, un site de petites annonces : les membres publient des annonces (objet, prix, ville, catégorie, photo), un administrateur les valide, et tout visiteur peut les consulter et les rechercher.</p>
+<h2 id="partie-1">Partie 1 : Agile et Scrum (individuel)</h2>
+<p><strong>1. Qu'est-ce que l'Agilité ?</strong><br>Une façon de mener un projet par <strong>petites itérations courtes</strong>, en livrant souvent un produit utilisable et en s'adaptant aux retours du client, plutôt que de tout prévoir au départ.</p>
+<p><strong>2. Principaux principes du Manifeste Agile ?</strong><br>Les 4 valeurs : les <strong>individus et leurs interactions</strong> plus que les processus et les outils ; un <strong>logiciel qui fonctionne</strong> plus qu'une documentation exhaustive ; la <strong>collaboration avec le client</strong> plus que la négociation contractuelle ; l'<strong>adaptation au changement</strong> plus que le suivi d'un plan. Parmi les 12 principes : satisfaire le client par des livraisons rapides et continues, accepter les changements même tard, livrer souvent (quelques semaines), travailler chaque jour avec le métier, rythme soutenable, attention continue à l'excellence technique, simplicité, équipes auto-organisées, amélioration régulière (rétrospective).</p>
+<p><strong>3. Différence entre approche traditionnelle et approche Agile ?</strong><br>Traditionnelle (cascade, cycle en V) : phases successives (analyse → conception → réalisation → tests), périmètre fixé au départ, le client voit le produit à la fin, un changement coûte cher. Agile : cycles courts répétés, le périmètre évolue, une version utilisable est livrée à chaque itération, le client participe tout le long et les risques sont détectés tôt.</p>
+<p><strong>4. Deux modèles ou méthodes Agile ?</strong><br><strong>Scrum</strong> : travail en Sprints de 1 à 4 semaines avec des rôles (PO, Scrum Master, Developers), des événements et des artefacts définis. <strong>Kanban</strong> : flux continu visualisé sur un tableau (À faire / En cours / Terminé) avec une limite du travail en cours (WIP), sans itérations fixes. (Autre exemple : XP, centré sur les pratiques techniques comme le TDD et le pair programming.)</p>
+<p><strong>5. Qu'est-ce que Scrum ?</strong><br>Un <strong>cadre de travail (framework) Agile</strong> léger, basé sur l'empirisme (transparence, inspection, adaptation). Le produit est construit par incréments pendant des Sprints de durée fixe, avec 3 rôles, 5 événements (Sprint, Sprint Planning, Daily Scrum, Sprint Review, Sprint Retrospective) et 3 artefacts (Product Backlog, Sprint Backlog, Incrément).</p>
+<p><strong>6. Les trois rôles et leurs responsabilités ?</strong><br><strong>Product Owner</strong> : maximise la valeur du produit, rédige et ordonne le Product Backlog, accepte ou refuse le travail. <strong>Scrum Master</strong> : garant de l'application de Scrum, facilite les événements, lève les obstacles, protège l'équipe. <strong>Developers</strong> : réalisent l'incrément à chaque Sprint, s'auto-organisent, estiment et construisent le Sprint Backlog.</p>
+<p><strong>7. Qu'est-ce qu'un Product Backlog ?</strong><br>La <strong>liste ordonnée de tout ce qui est nécessaire au produit</strong> (fonctionnalités, améliorations, corrections), tenue par le Product Owner. Les éléments les plus prioritaires sont en haut et les plus détaillés. Elle évolue pendant tout le projet.</p>
+<p><strong>8. Qu'est-ce qu'un Sprint Backlog ?</strong><br>L'ensemble formé par le <strong>Sprint Goal</strong>, les <strong>éléments du Product Backlog choisis</strong> pour le Sprint et le <strong>plan</strong> pour les livrer (découpage en tâches). Il appartient aux Developers et se met à jour tous les jours.</p>
+<p><strong>9. Différence Product Backlog / Sprint Backlog ?</strong><br>Le Product Backlog couvre <strong>tout le produit</strong>, sur toute la durée du projet, et appartient au PO. Le Sprint Backlog est un <strong>sous-ensemble pour un seul Sprint</strong>, découpé en tâches, et appartient aux Developers.</p>
+<p><strong>10. Qu'est-ce qu'une User Story ? Deux exemples Quick Annonce.</strong><br>Une description courte d'un besoin, du point de vue de l'utilisateur : « En tant que &lt;rôle&gt;, je veux &lt;action&gt; afin de &lt;bénéfice&gt; », avec des critères d'acceptation. Exemples : « En tant que membre, je veux déposer une annonce avec une photo afin de vendre un objet. » ; « En tant que visiteur, je veux filtrer les annonces par ville afin de trouver une offre près de chez moi. »</p>
+<p><strong>11. Qu'est-ce que le Planning Poker et son objectif ?</strong><br>Une technique d'estimation en équipe : chaque membre choisit en secret une carte (suite de Fibonacci 1, 2, 3, 5, 8, 13…), on retourne les cartes en même temps, les valeurs extrêmes s'expliquent et on revote jusqu'au consensus. Objectif : une estimation partagée, sans influence du premier qui parle, et une discussion qui fait ressortir les malentendus.</p>
+<p><strong>12. Story Points ou jours/heures ?</strong><br>Les <strong>Story Points</strong> mesurent l'effort <strong>relatif</strong> (complexité, volume, incertitude) en comparant les stories entre elles. Les jours/heures mesurent un temps <strong>absolu</strong>, qui dépend de la personne. Les points restent stables ; la vélocité (points terminés par Sprint) permet ensuite de prévoir.</p>
+<p><strong>13. Qu'est-ce qu'un Sprint Goal ?</strong><br>L'<strong>objectif unique du Sprint</strong>, fixé au Sprint Planning : la valeur que le Sprint doit apporter. Il donne une direction et de la souplesse sur le détail du travail.</p>
+<p><strong>14. Rôle du Daily Scrum ?</strong><br>Réunion de <strong>15 minutes maximum</strong>, chaque jour, au même endroit, par et pour les Developers : inspecter l'avancement vers le Sprint Goal, adapter le plan de la journée et repérer les obstacles (que le Scrum Master aidera à lever).</p>
+<p><strong>15. Sprint Review et Sprint Retrospective ?</strong><br>La <strong>Review</strong> inspecte le <strong>produit</strong> : l'équipe présente l'incrément aux parties prenantes, recueille leurs retours et on adapte le Product Backlog. La <strong>Retrospective</strong> inspecte le <strong>fonctionnement de l'équipe</strong> (personnes, outils, process) pour s'améliorer au Sprint suivant. La Review a lieu avant la Rétrospective, qui clôt le Sprint.</p>
+<p><strong>16. Qu'est-ce qu'un Incrément ?</strong><br>Un <strong>morceau de produit terminé et utilisable</strong>, qui respecte la Definition of Done et s'ajoute aux incréments précédents. Il est présenté à la Sprint Review.</p>
+<h2 id="partie-2-scrum">Partie 2 : mise en place de Scrum et Product Backlog</h2>
+<p><strong>A. Équipe Scrum.</strong> Travail de groupe (3 à 5 stagiaires). Rôles : un <strong>Product Owner</strong> (porte la vision de Quick Annonce et ordonne le backlog), un <strong>Scrum Master</strong> (anime les événements, suit le tableau Jira, lève les obstacles) et les <strong>Developers</strong> (le reste de l'équipe). Projet Jira : modèle <em>Scrum</em>, nom « Quick Annonce », clé <code>QA</code>.</p>
+<p><strong>B. Fonctionnalités principales</strong> regroupées en epics : Compte, Annonces, Consultation, Modération, Statistiques, Messagerie. Elles sont transformées en User Stories, ordonnées par priorité (valeur pour l'utilisateur et dépendances) et estimées au Planning Poker :</p>
+<table>
+<thead>
+<tr><th>ID</th><th>Epic</th><th>User Story</th><th>Critère d'acceptation</th><th>Priorité</th><th>Points</th></tr>
+</thead>
+<tbody>
+<tr><td>US-01</td><td>Compte</td><td>En tant que visiteur, je veux créer un compte afin de pouvoir publier des annonces.</td><td>Email unique, mot de passe haché, message de confirmation.</td><td>Highest</td><td>3</td></tr>
+<tr><td>US-02</td><td>Compte</td><td>En tant que membre, je veux me connecter et me déconnecter afin d'accéder à mon espace.</td><td>Session ouverte, erreur claire si identifiants faux.</td><td>Highest</td><td>2</td></tr>
+<tr><td>US-03</td><td>Annonces</td><td>En tant que membre, je veux déposer une annonce (titre, prix, ville, catégorie, photo) afin de vendre un objet.</td><td>Champs obligatoires validés, photo &lt; 2 Mo, annonce créée « en attente ».</td><td>Highest</td><td>8</td></tr>
+<tr><td>US-04</td><td>Consultation</td><td>En tant que visiteur, je veux voir la liste des annonces validées afin de trouver une offre.</td><td>Seules les annonces validées sont visibles, pagination par 10.</td><td>High</td><td>3</td></tr>
+<tr><td>US-05</td><td>Consultation</td><td>En tant que visiteur, je veux filtrer les annonces par ville et par catégorie afin de gagner du temps.</td><td>Filtres combinables, résultat vide signalé.</td><td>High</td><td>5</td></tr>
+<tr><td>US-06</td><td>Modération</td><td>En tant qu'administrateur, je veux valider ou refuser une annonce afin de garder un site propre.</td><td>Statut validée / refusée, une annonce refusée n'apparaît jamais.</td><td>High</td><td>5</td></tr>
+<tr><td>US-07</td><td>Consultation</td><td>En tant que visiteur, je veux voir le détail d'une annonce et contacter le vendeur.</td><td>Page détail, bouton de contact (email ou téléphone).</td><td>Medium</td><td>3</td></tr>
+<tr><td>US-08</td><td>Annonces</td><td>En tant que membre, je veux modifier ou supprimer mes annonces afin de les tenir à jour.</td><td>Seul l'auteur peut modifier ; confirmation avant suppression.</td><td>Medium</td><td>5</td></tr>
+<tr><td>US-09</td><td>Annonces</td><td>En tant que membre, je veux ajouter une annonce à mes favoris afin de la retrouver.</td><td>Ajout / retrait, liste des favoris.</td><td>Low</td><td>3</td></tr>
+<tr><td>US-10</td><td>Modération</td><td>En tant que visiteur, je veux signaler une annonce suspecte afin d'alerter l'administrateur.</td><td>Motif obligatoire, compteur de signalements.</td><td>Low</td><td>2</td></tr>
+<tr><td>US-11</td><td>Statistiques</td><td>En tant qu'administrateur, je veux voir le nombre d'annonces et le prix moyen par ville.</td><td>Tableau + graphique (MongoDB / Python, sprint 5).</td><td>Low</td><td>5</td></tr>
+<tr><td>US-12</td><td>Messagerie</td><td>En tant que membre, je veux échanger des messages avec un vendeur dans le site.</td><td>Fil de discussion par annonce.</td><td>Lowest</td><td>8</td></tr>
+</tbody>
+</table>
+<p>Total du Product Backlog : <strong>52 points</strong>.</p>
+<h2 id="partie-2-sprint-planning">C. Sprint Planning du Sprint 1</h2>
+<p><strong>Sprint Goal :</strong> « Un visiteur peut consulter et rechercher les annonces, et un membre connecté peut publier sa première annonce. »</p>
+<p>Durée : 2 semaines. Capacité estimée de l'équipe : environ 20 à 22 points. Stories retenues : US-01, US-02, US-03, US-04, US-05 = <strong>21 points</strong>. La modération (US-06) passe au Sprint 2 : en attendant, les annonces de test sont validées directement en base.</p>
+<table>
+<thead>
+<tr><th>Story</th><th>Tâches du Sprint Backlog</th></tr>
+</thead>
+<tbody>
+<tr><td>US-01</td><td>☐ Maquette du formulaire d'inscription<br>☐ Table utilisateurs (MySQL)<br>☐ Script PHP d'inscription avec password_hash<br>☐ Tests : email déjà utilisé, champs vides</td></tr>
+<tr><td>US-02</td><td>☐ Formulaire de connexion<br>☐ Gestion de session PHP (login / logout)<br>☐ Protection des pages membres</td></tr>
+<tr><td>US-03</td><td>☐ Maquette du dépôt d'annonce<br>☐ Table annonces + catégories<br>☐ Validation des champs côté serveur<br>☐ Upload et contrôle de la photo<br>☐ Statut « en attente » par défaut</td></tr>
+<tr><td>US-04</td><td>☐ Requête des annonces validées<br>☐ Page liste avec cartes<br>☐ Pagination</td></tr>
+<tr><td>US-05</td><td>☐ Formulaire de filtres ville / catégorie<br>☐ Requête préparée avec filtres combinés<br>☐ Tests des combinaisons de filtres</td></tr>
+</tbody>
+</table>
+<h2 id="partie-2-sprint">D. Déroulement du Sprint</h2>
+<ul>
+<li><strong>Répartition</strong> : chaque Developer prend une story de bout en bout (base + PHP + page), le PO reste disponible pour préciser les critères d'acceptation.</li>
+<li><strong>Suivi dans Jira</strong> : tableau À faire / En cours / Revue / Terminé, burndown chart du Sprint.</li>
+<li><strong>Daily Scrum</strong> (15 min) : qu'ai-je fait hier pour le Sprint Goal, que vais-je faire aujourd'hui, qu'est-ce qui me bloque ?</li>
+<li><strong>Obstacles prévisibles et actions</strong> : base de données distante non accessible pour tous → base locale identique + script SQL commun ; conflits Git sur les mêmes fichiers → une branche par story et merge request ; upload d'images lourd sur l'hébergeur → limite de taille et stockage externe (Cloudinary, comme à l'atelier 6).</li>
+</ul>
+<h2 id="partie-2-review">E. Sprint Review et F. Rétrospective</h2>
+<p>Grille utilisée en fin de Sprint (à remplir avec l'état réel du tableau Jira) :</p>
+<table>
+<thead>
+<tr><th>Rubrique</th><th>Contenu</th></tr>
+</thead>
+<tbody>
+<tr><td>Résultat présenté</td><td>Démonstration de l'incrément : inscription, connexion, dépôt d'une annonce, liste et filtres.</td></tr>
+<tr><td>Stories terminées</td><td>Celles qui respectent la Definition of Done : code relu, testé, poussé sur main et déployé.</td></tr>
+<tr><td>Stories non terminées</td><td>Elles retournent dans le Product Backlog et sont ré-estimées.</td></tr>
+<tr><td>Retours des parties prenantes</td><td>Notés dans Jira (commentaires ou nouvelles stories).</td></tr>
+<tr><td>Nouvelles stories possibles</td><td>Ex. : afficher le nombre d'annonces par catégorie, recherche par mot-clé dans le titre.</td></tr>
+</tbody>
+</table>
+<p><strong>Rétrospective</strong> (format « bien / moins bien / à améliorer ») et deux actions d'amélioration proposées pour le Sprint 2 :</p>
+<ul>
+<li><strong>Action 1</strong> : écrire les critères d'acceptation avant le Sprint Planning, pour que les estimations soient plus justes.</li>
+<li><strong>Action 2</strong> : fixer une Definition of Done écrite (test manuel + revue par un autre membre + déploiement) et l'afficher dans Jira.</li>
+<li><strong>Action 3</strong> : mettre à jour le tableau Jira juste après chaque Daily, pour que le burndown reflète la réalité.</li>
+</ul>

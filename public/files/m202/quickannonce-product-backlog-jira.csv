@@ -1,0 +1,31 @@
+Summary,Issue Type,Priority,Story Points,Labels,Description,Sprint
+"US-01 En tant que visiteur, je veux créer un compte afin de pouvoir publier des annonces.",Story,Highest,3,Compte,"Critère d'acceptation : Email unique, mot de passe haché, message de confirmation.",Sprint 1
+"US-02 En tant que membre, je veux me connecter et me déconnecter afin d'accéder à mon espace.",Story,Highest,2,Compte,"Critère d'acceptation : Session ouverte, erreur claire si identifiants faux.",Sprint 1
+"US-03 En tant que membre, je veux déposer une annonce (titre, prix, ville, catégorie, photo) afin de vendre un objet.",Story,Highest,8,Annonces,"Critère d'acceptation : Champs obligatoires validés, photo < 2 Mo, annonce créée « en attente ».",Sprint 1
+"US-04 En tant que visiteur, je veux voir la liste des annonces validées afin de trouver une offre.",Story,High,3,Consultation,"Critère d'acceptation : Seules les annonces validées sont visibles, pagination par 10.",Sprint 1
+"US-05 En tant que visiteur, je veux filtrer les annonces par ville et par catégorie afin de gagner du temps.",Story,High,5,Consultation,"Critère d'acceptation : Filtres combinables, résultat vide signalé.",Sprint 1
+"US-06 En tant qu'administrateur, je veux valider ou refuser une annonce afin de garder un site propre.",Story,High,5,Modération,"Critère d'acceptation : Statut validée / refusée, une annonce refusée n'apparaît jamais.",
+"US-07 En tant que visiteur, je veux voir le détail d'une annonce et contacter le vendeur.",Story,Medium,3,Consultation,"Critère d'acceptation : Page détail, bouton de contact (email ou téléphone).",
+"US-08 En tant que membre, je veux modifier ou supprimer mes annonces afin de les tenir à jour.",Story,Medium,5,Annonces,Critère d'acceptation : Seul l'auteur peut modifier ; confirmation avant suppression.,
+"US-09 En tant que membre, je veux ajouter une annonce à mes favoris afin de la retrouver.",Story,Low,3,Annonces,"Critère d'acceptation : Ajout / retrait, liste des favoris.",
+"US-10 En tant que visiteur, je veux signaler une annonce suspecte afin d'alerter l'administrateur.",Story,Low,2,Modération,"Critère d'acceptation : Motif obligatoire, compteur de signalements.",
+"US-11 En tant qu'administrateur, je veux voir le nombre d'annonces et le prix moyen par ville.",Story,Low,5,Statistiques,"Critère d'acceptation : Tableau + graphique (MongoDB / Python, sprint 5).",
+"US-12 En tant que membre, je veux échanger des messages avec un vendeur dans le site.",Story,Lowest,8,Messagerie,Critère d'acceptation : Fil de discussion par annonce.,
+US-01 - Maquette du formulaire d'inscription,Task,Medium,,Sprint1,Tâche de la story US-01,Sprint 1
+US-01 - Table utilisateurs (MySQL),Task,Medium,,Sprint1,Tâche de la story US-01,Sprint 1
+US-01 - Script PHP d'inscription avec password_hash,Task,Medium,,Sprint1,Tâche de la story US-01,Sprint 1
+"US-01 - Tests : email déjà utilisé, champs vides",Task,Medium,,Sprint1,Tâche de la story US-01,Sprint 1
+US-02 - Formulaire de connexion,Task,Medium,,Sprint1,Tâche de la story US-02,Sprint 1
+US-02 - Gestion de session PHP (login / logout),Task,Medium,,Sprint1,Tâche de la story US-02,Sprint 1
+US-02 - Protection des pages membres,Task,Medium,,Sprint1,Tâche de la story US-02,Sprint 1
+US-03 - Maquette du dépôt d'annonce,Task,Medium,,Sprint1,Tâche de la story US-03,Sprint 1
+US-03 - Table annonces + catégories,Task,Medium,,Sprint1,Tâche de la story US-03,Sprint 1
+US-03 - Validation des champs côté serveur,Task,Medium,,Sprint1,Tâche de la story US-03,Sprint 1
+US-03 - Upload et contrôle de la photo,Task,Medium,,Sprint1,Tâche de la story US-03,Sprint 1
+US-03 - Statut « en attente » par défaut,Task,Medium,,Sprint1,Tâche de la story US-03,Sprint 1
+US-04 - Requête des annonces validées,Task,Medium,,Sprint1,Tâche de la story US-04,Sprint 1
+US-04 - Page liste avec cartes,Task,Medium,,Sprint1,Tâche de la story US-04,Sprint 1
+US-04 - Pagination,Task,Medium,,Sprint1,Tâche de la story US-04,Sprint 1
+US-05 - Formulaire de filtres ville / catégorie,Task,Medium,,Sprint1,Tâche de la story US-05,Sprint 1
+US-05 - Requête préparée avec filtres combinés,Task,Medium,,Sprint1,Tâche de la story US-05,Sprint 1
+US-05 - Tests des combinaisons de filtres,Task,Medium,,Sprint1,Tâche de la story US-05,Sprint 1
