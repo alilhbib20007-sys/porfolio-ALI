@@ -1,0 +1,9 @@
+{
+    "name": "ali/quickannonces",
+    "description": "QuickAnnonces - Sprint 5 : MySQL (Aiven) + MongoDB Atlas",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo_mysql": "*",
+        "ext-mongodb": "*"
+    }
+}

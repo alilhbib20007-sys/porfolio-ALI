@@ -1,0 +1,4 @@
+pymongo
+matplotlib
+pandas
+openpyxl

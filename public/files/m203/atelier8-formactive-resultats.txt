@@ -1,0 +1,76 @@
+Résultats MySQL 8.0.44 - Atelier 8 FORMACTIVE
+
+-- schema
+
+
+-- donnees
+
+
+-- Q1 fonction
+
+
+-- Q1 test
++----+----------------------------------+-------------+------------+------------------+
+| id | intitule                         | nb_reunions | nb_valides | taux_valides_pct |
++----+----------------------------------+-------------+------------+------------------+
+|  1 | Conseil pédagogique Dev Digital  |           5 |          3 |            60.00 |
+|  2 | Comité qualité des formations    |           4 |          1 |            25.00 |
+|  3 | Cellule insertion des lauréats   |           0 |          0 |             0.00 |
++----+----------------------------------+-------------+------------+------------------+
+
+-- Q2 procedure
+
+
+-- Q2 verification
++----+--------+---------+--------------+----------+----------------+-----------+
+| id | nom    | reunion | date_reunion | instance | motif          | justifiee |
++----+--------+---------+--------------+----------+----------------+-----------+
+|  1 | Amrani |       1 | 2025-10-06   |        1 | Non justifiée  | Non       |
+|  2 | Amrani |       3 | 2025-12-01   |        1 | Maladie        | Oui       |
+|  3 | Amrani |       4 | 2026-01-05   |        1 | Non justifiée  | Non       |
+|  4 | Amrani |       5 | 2026-02-02   |        1 | Non justifiée  | Non       |
+|  7 | Amrani |       7 | 2026-03-16   |        2 | Non justifiée  | Non       |
++----+--------+---------+--------------+----------+----------------+-----------+
+
+-- Q2 test1
++--------------------------------------------+
+| absences_non_justifiees_youssef_instance_1 |
++--------------------------------------------+
+|                                          3 |
++--------------------------------------------+
+
+-- Q2 test2
++--------------------------------------------+
+| absences_non_justifiees_youssef_instance_2 |
++--------------------------------------------+
+|                                          1 |
++--------------------------------------------+
+
+-- Q2 test3
++------------------------------------------+
+| absences_non_justifiees_nadia_instance_1 |
++------------------------------------------+
+|                                        0 |
++------------------------------------------+
+
+-- Q3 trigger
+
+
+-- Q3 test1
+ERROR 1644 (45000): Absence refusée : Youssef Amrani est déjà déclaré(e) absent(e) pour la réunion n°1.
+
+-- Q3 test2
++-----------------------+
+| nb_absences_reunion_4 |
++-----------------------+
+|                     2 |
++-----------------------+
+
+-- Q3 test3
+ERROR 1644 (45000): Absence refusée : Nadia Tazi est déjà déclaré(e) absent(e) pour la réunion n°4.
+
+-- Q3 controle
+
+
+-- bonus
+ERROR 3819 (HY000): Check constraint 'chk_lien_distanciel' is violated.

@@ -1,0 +1,362 @@
+<blockquote>
+<p><strong>Réalisé et testé de bout en bout :</strong> MySQL 8.0 (annonces) → validation en PHP 8.1 avec l'extension officielle <code>mongodb</code> 1.20 → collection <code>annonces_validees</code> (MongoDB 8.0) → analyse Python (pymongo, pandas, matplotlib). Les tests ont tourné sur des serveurs locaux ; en production, seules les variables d'environnement changent (<code>MONGODB_URI</code> d'Atlas et <code>DB_*</code> d'Aiven, définies dans Vercel). Fichiers : <a href="/files/nosql/quickannonces/config-mongodb.php.txt">config/mongodb.php</a> · <a href="/files/nosql/quickannonces/includes-validation.php.txt">includes/validation.php</a> · <a href="/files/nosql/quickannonces/analyse_annonces.py">analyse_annonces.py</a> · <a href="/files/nosql/quickannonces/rapport_annonces_ville.csv">rapport_annonces_ville.csv</a>.</p>
+</blockquote>
+<p><strong>User story US-01 :</strong> en tant qu'administrateur de QuickAnnonces, je veux que chaque annonce validée soit automatiquement enregistrée dans MongoDB Atlas, afin de produire des statistiques et des rapports avec Python. <strong>Valider → Stocker → Analyser → Visualiser.</strong></p>
+<table>
+<thead>
+<tr><th>Technologie</th><th>Rôle</th></tr>
+</thead>
+<tbody>
+<tr><td>PHP / Vercel</td><td>Application et communication avec les deux bases</td></tr>
+<tr><td>MySQL / Aiven</td><td>Données métier : utilisateurs, catégories, annonces (statut en_attente / validee / refusee)</td></tr>
+<tr><td>MongoDB Atlas</td><td>Collection <code>annonces_validees</code></td></tr>
+<tr><td>Python</td><td>Analyse (pandas), graphique (matplotlib), rapport CSV</td></tr>
+</tbody>
+</table>
+<h2 id="etape-1-atlas">Étape 1 : environnement MongoDB Atlas</h2>
+<ul>
+<li>Projet <code>QuickAnnonces</code>, cluster gratuit (M0), utilisateur de base de données avec le rôle <em>readWrite</em> sur <code>quickannonces</code> uniquement.</li>
+<li>Network Access : les fonctions Vercel n'ont pas d'IP fixe, d'où <code>0.0.0.0/0</code> ; la protection repose alors sur un mot de passe long et aléatoire.</li>
+<li>L'URI <code>mongodb+srv://…</code> est copiée dans Vercel → Settings → Environment Variables sous le nom <code>MONGODB_URI</code>, jamais dans le code ni dans GitHub.</li>
+</ul>
+<h2 id="etape-2-php-mongodb">Étape 2 : connecter PHP à MongoDB</h2>
+<p><code>composer.json</code> déclare les extensions nécessaires. Le code utilise directement l'API de l'extension (<code>MongoDB\Driver\Manager</code>, <code>BulkWrite</code>, <code>Command</code>) : pas de dossier <code>vendor/</code> à déployer.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    "name": "ali/quickannonces",</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    "description": "QuickAnnonces - Sprint 5 : MySQL (Aiven) + MongoDB Atlas",</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    "require": {</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        "php": "&gt;=8.1",</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        "ext-pdo_mysql": "*",</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        "ext-mongodb": "*"</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p><code>config/mongodb.php</code> : connexion unique, test <code>ping</code>, index unique et enregistrement d'une annonce.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>&lt;?php</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>// Connexion PHP -&gt; MongoDB Atlas (Sprint 5 QuickAnnonces).</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>// L'URI (avec le mot de passe) est lue dans la variable d'environnement MONGODB_URI,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>// configuree dans Vercel (Settings &gt; Environment Variables) : jamais dans le code.</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>// On utilise directement l'extension PHP "mongodb" (MongoDB\Driver\*).</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>function mongo_manager(): MongoDB\Driver\Manager</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    static $manager = null;</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    if ($manager === null) {</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        $uri = getenv('MONGODB_URI');</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        if (!$uri) {</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            throw new RuntimeException('Variable d\'environnement MONGODB_URI manquante.');</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        $manager = new MongoDB\Driver\Manager($uri, ['serverSelectionTimeoutMS' =&gt; 5000]);</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    return $manager;</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>function mongo_db(): string</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    return getenv('MONGODB_DB') ?: 'quickannonces';</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>// Test de connexion : commande "ping"</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>function mongo_ping(): bool</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    $res = mongo_manager()-&gt;executeCommand('admin', new MongoDB\Driver\Command(['ping' =&gt; 1]));</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    return (int) $res-&gt;toArray()[0]-&gt;ok === 1;</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>// Index unique sur annonce_id : une annonce ne peut exister qu'une fois dans MongoDB</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>function mongo_creer_index(): void</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    mongo_manager()-&gt;executeCommand(mongo_db(), new MongoDB\Driver\Command([</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>        'createIndexes' =&gt; 'annonces_validees',</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>        'indexes'       =&gt; [['key' =&gt; ['annonce_id' =&gt; 1], 'name' =&gt; 'annonce_id_unique', 'unique' =&gt; true]],</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    ]));</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>// Enregistre (ou met a jour) une annonce validee.</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>// upsert sur annonce_id =&gt; pas de doublon si l'administrateur valide deux fois.</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>function mongo_enregistrer_annonce(array $a): string</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>    $bulk = new MongoDB\Driver\BulkWrite();</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>    $bulk-&gt;update(</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>        ['annonce_id' =&gt; (int) $a['annonce_id']],</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>        [</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>            '$set' =&gt; [</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>                'annonce_id'      =&gt; (int) $a['annonce_id'],</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>                'titre'           =&gt; $a['titre'],</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>                'categorie'       =&gt; $a['categorie'],</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>                'ville'           =&gt; $a['ville'],</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>                'prix'            =&gt; (float) $a['prix'],</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>                'vendeur'         =&gt; $a['vendeur'],</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>                'date_validation' =&gt; new MongoDB\BSON\UTCDateTime(),</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>                'statut'          =&gt; 'validee',</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>            ],</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>            '$setOnInsert' =&gt; ['premiere_validation' =&gt; new MongoDB\BSON\UTCDateTime()],</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>        ['upsert' =&gt; true]</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>    );</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>    $r = mongo_manager()-&gt;executeBulkWrite(mongo_db() . '.annonces_validees', $bulk);</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>    return $r-&gt;getUpsertedCount() ? 'inseree' : 'mise a jour (deja presente)';</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>function mongo_compter(array $filtre = []): int</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>    $res = mongo_manager()-&gt;executeCommand(mongo_db(), new MongoDB\Driver\Command([</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>        'count' =&gt; 'annonces_validees', 'query' =&gt; (object) $filtre,</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>    ]));</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    return (int) $res-&gt;toArray()[0]-&gt;n;</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Test de connexion (<code>test_connexion.php</code>) :</p>
+<pre class="text"><code>Connexion MongoDB OK
+Base : quickannonces – annonces validées : 130</code></pre>
+<h2 id="etape-3-collection">Étape 3 : collection annonces_validees</h2>
+<p>Structure d'un document : <code>annonce_id</code>, <code>titre</code>, <code>categorie</code>, <code>ville</code>, <code>prix</code>, <code>vendeur</code>, <code>date_validation</code>, <code>statut</code>. L'index <strong>unique</strong> sur <code>annonce_id</code> garantit qu'une annonce n'est jamais copiée deux fois.</p>
+<h2 id="etape-4-validation-php">Étape 4 : intégrer MongoDB dans la validation PHP</h2>
+<p>Quand l'administrateur clique sur <strong>Valider</strong> : passage à <code>validee</code> dans MySQL, lecture de l'annonce avec ses jointures, puis <strong>upsert</strong> sur <code>annonce_id</code> dans MongoDB. Le tout est dans une transaction : si MongoDB est injoignable, la validation MySQL est annulée (les deux bases restent cohérentes). Une annonce refusée ne peut pas être copiée.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>&lt;?php</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>require_once __DIR__ . '/../config/database.php';</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>require_once __DIR__ . '/../config/mongodb.php';</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>// Etape 4 : l'administrateur valide une annonce.</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>// 1) MySQL : statut en_attente -&gt; validee   2) lecture de l'annonce   3) copie dans MongoDB</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>function valider_annonce(PDO $pdo, int $id): array</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    $pdo-&gt;beginTransaction();</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    $s = $pdo-&gt;prepare('SELECT statut FROM annonces WHERE id = ? FOR UPDATE');</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    $s-&gt;execute([$id]);</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    $statut = $s-&gt;fetchColumn();</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    if ($statut === false || $statut === 'refusee') {</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        $pdo-&gt;rollBack();</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        throw new InvalidArgumentException("Annonce $id introuvable ou refusée.");</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    if ($statut === 'en_attente') {</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        $pdo-&gt;prepare("UPDATE annonces SET statut = 'validee', date_validation = NOW() WHERE id = ?")-&gt;execute([$id]);</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    $sel = $pdo-&gt;prepare("SELECT a.id AS annonce_id, a.titre, c.nom AS categorie, a.ville, a.prix,</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>                                 u.nom AS vendeur</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>                          FROM annonces a</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>                          JOIN categories c ON c.id = a.categorie_id</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>                          JOIN users u      ON u.id = a.user_id</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>                          WHERE a.id = ?");</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    $sel-&gt;execute([$id]);</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    $annonce = $sel-&gt;fetch();</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>    try {</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>        $etat = mongo_enregistrer_annonce($annonce);   // upsert sur annonce_id : pas de doublon</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>    } catch (Throwable $e) {</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        $pdo-&gt;rollBack();   // si MongoDB echoue, la validation MySQL est annulee</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        throw $e;</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>    $pdo-&gt;commit();</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>    return ['annonce' =&gt; $annonce, 'mongodb' =&gt; $etat];</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Le contrôleur <code>admin/valider_annonce.php</code> vérifie le rôle administrateur et un jeton CSRF avant d'appeler cette fonction.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>&lt;?php</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>// Bouton "Valider" de l'espace administrateur (formulaire POST avec jeton CSRF).</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>session_start();</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>require_once __DIR__ . '/../includes/validation.php';</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>if (($_SESSION['role'] ?? '') !== 'admin') {</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    http_response_code(403);</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    exit('Accès réservé à l\'administrateur.');</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    http_response_code(400);</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    exit('Requête invalide.');</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>$id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>try {</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    $res = valider_annonce(db(), (int) $id);</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    $_SESSION['flash'] = 'Annonce n°' . $id . ' validée et ' . $res['mongodb'] . ' dans MongoDB Atlas.';</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>} catch (Throwable $e) {</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    error_log($e-&gt;getMessage());</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    $_SESSION['flash'] = 'Erreur : la validation de l\'annonce n°' . (int) $id . ' a échoué.';</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>header('Location: /admin/annonces.php');</span></code></pre></div>
+<p><strong>Test de bout en bout</strong> (<code>php tests/test_sprint5.php</code>) : 140 annonces publiées dans MySQL, 10 refusées, 130 validées.</p>
+<pre class="text"><code>Ping MongoDB : OK
+Annonces dans MySQL : 140 (en_attente)
+Validation n°1 : iPhone 13 (Marrakech, 5570.00 DH) -&gt; inseree
+Validation n°2 : Écran 27 pouces (Fès, 2000.00 DH) -&gt; inseree
+... 130 annonces validées
+Deuxième validation de l'annonce 1 -&gt; mise a jour (deja presente)
+Annonce 14 (refusée) -&gt; Annonce 14 introuvable ou refusée.
+MySQL : validee = 130, refusee = 10
+MongoDB annonces_validees : 130 documents, annonce_id = 1 : 1 document</code></pre>
+<h2 id="etape-5-6-requetes">Étapes 5 et 6 : consultation (Compass) et agrégations</h2>
+<p>Dans MongoDB Compass, on se connecte avec la même URI, on ouvre <code>quickannonces.annonces_validees</code> et on saisit les filtres dans la barre <em>Filter</em>. Les mêmes requêtes dans mongosh :</p>
+<p><strong>Annonces de Tanger</strong> — filtre Compass <code>{ ville: "Tanger" }</code></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.find({ ville: "Tanger" }, { _id: 0, annonce_id: 1, titre: 1, prix: 1 }).sort({ prix: -1 }).limit(5)</span></code></pre></div>
+<pre class="text"><code>{ annonce_id: 117, prix: 12970, titre: 'Scooter' }
+{ annonce_id: 78, prix: 12770, titre: 'Scooter' }
+{ annonce_id: 59, prix: 12430, titre: 'Scooter' }
+{ annonce_id: 61, prix: 8710, titre: 'Scooter' }
+{ annonce_id: 93, prix: 6610, titre: 'iPhone 13' }</code></pre>
+<div class="sourceCode" id="cb6"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.countDocuments({ ville: "Tanger" })</span></code></pre></div>
+<pre class="text"><code>20</code></pre>
+<p><strong>Prix supérieur à 3 000 DH</strong> — <code>{ prix: { $gt: 3000 } }</code></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.countDocuments({ prix: { $gt: 3000 } })</span></code></pre></div>
+<pre class="text"><code>64</code></pre>
+<p><strong>Catégorie Informatique</strong> — <code>{ categorie: "Informatique" }</code></p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.find({ categorie: "Informatique" }, { _id: 0, titre: 1, ville: 1, prix: 1 }).limit(4)</span></code></pre></div>
+<pre class="text"><code>{ prix: 2000, titre: 'Écran 27 pouces', ville: 'Fès' }
+{ prix: 2410, titre: 'Écran 27 pouces', ville: 'Casablanca' }
+{ prix: 8970, titre: 'PC Portable HP', ville: 'Marrakech' }
+{ prix: 2070, titre: 'Écran 27 pouces', ville: 'Casablanca' }</code></pre>
+<p><strong>1. Nombre d'annonces par ville</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.aggregate([</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$ville", total: { $sum: 1 } } },</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  { $sort: { total: -1 } }</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Casablanca', total: 34 }
+{ _id: 'Rabat', total: 28 }
+{ _id: 'Tanger', total: 20 }
+{ _id: 'Marrakech', total: 19 }
+{ _id: 'Fès', total: 18 }
+{ _id: 'Tétouan', total: 11 }</code></pre>
+<p><strong>2. Prix moyen par ville</strong> (arrondi et trié)</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.aggregate([</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$ville", prix_moyen: { $avg: "$prix" } } },</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  { $project: { prix_moyen: { $round: ["$prix_moyen", 0] } } },</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  { $sort: { prix_moyen: -1 } }</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Tanger', prix_moyen: 5102 }
+{ _id: 'Marrakech', prix_moyen: 4298 }
+{ _id: 'Casablanca', prix_moyen: 4022 }
+{ _id: 'Tétouan', prix_moyen: 3651 }
+{ _id: 'Rabat', prix_moyen: 2960 }
+{ _id: 'Fès', prix_moyen: 2293 }</code></pre>
+<p><strong>3. Annonces par catégorie</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.aggregate([</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$categorie", total: { $sum: 1 } } },</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  { $sort: { total: -1 } }</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Maison', total: 31 }
+{ _id: 'Téléphonie', total: 26 }
+{ _id: 'Informatique', total: 26 }
+{ _id: 'Mode', total: 24 }
+{ _id: 'Véhicules', total: 23 }</code></pre>
+<p>Vérification de l'index unique :</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>db.annonces_validees.getIndexes().map(i =&gt; ({ name: i.name, key: i.key, unique: i.unique ?? false }))</span></code></pre></div>
+<pre class="text"><code>{ name: '_id_', key: { _id: 1 }, unique: false }
+{ name: 'annonce_id_unique', key: { annonce_id: 1 }, unique: true }</code></pre>
+<h2 id="etape-7-python">Étape 7 : analyse avec Python (pandas + matplotlib)</h2>
+<div class="sourceCode" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>"""Sprint 5 - Etape 7 : analyse des annonces validees (MongoDB Atlas -&gt; Pandas -&gt; rapport CSV + graphique).</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>Installation : pip install pymongo pandas matplotlib</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>Lancement    : definir MONGODB_URI (jamais le mot de passe dans le code) puis  python analyse_annonces.py</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>"""</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>import os</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>import pandas as pd</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>import matplotlib</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>matplotlib.use("Agg")</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>import matplotlib.pyplot as plt</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>from pymongo import MongoClient</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>URI = os.environ.get("MONGODB_URI")</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>if not URI:</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    raise SystemExit("Definir la variable d'environnement MONGODB_URI")</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>DB_NAME = os.environ.get("MONGODB_DB", "quickannonces")</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>SORTIE = os.environ.get("SORTIE", ".")</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a># 4-5. Connexion a MongoDB et recuperation des documents</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>client = MongoClient(URI, serverSelectionTimeoutMS=8000)</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>collection = client[DB_NAME]["annonces_validees"]</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>documents = list(collection.find({"statut": "validee"}, {"_id": 0}))</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>print(f"{len(documents)} annonces validees recuperees depuis MongoDB")</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a># 6. Chargement dans un DataFrame Pandas</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>df = pd.DataFrame(documents)</span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>print(df[["annonce_id", "titre", "categorie", "ville", "prix", "vendeur"]].head(5).to_string(index=False))</span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a># 7-8. Nombre d'annonces et prix moyen par ville</span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>rapport = (df.groupby("ville")</span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>             .agg(nombre_annonces=("annonce_id", "count"),</span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>                  prix_moyen=("prix", "mean"),</span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>                  prix_min=("prix", "min"),</span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>                  prix_max=("prix", "max"))</span>
+<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a>             .round(0)</span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>             .sort_values("nombre_annonces", ascending=False)</span>
+<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>             .reset_index())</span>
+<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>rapport["part_pct"] = (rapport["nombre_annonces"] / rapport["nombre_annonces"].sum() * 100).round(1)</span>
+<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>print("\nRapport par ville :")</span>
+<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>print(rapport.to_string(index=False))</span>
+<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>par_categorie = df.groupby("categorie")["annonce_id"].count().sort_values(ascending=False)</span>
+<span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a>print("\nAnnonces par categorie :")</span>
+<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a>print(par_categorie.to_string())</span>
+<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-46"><a href="#cb13-46" aria-hidden="true" tabindex="-1"></a># 10. Export CSV (separateur ; et BOM pour une ouverture directe dans Excel)</span>
+<span id="cb13-47"><a href="#cb13-47" aria-hidden="true" tabindex="-1"></a>csv = os.path.join(SORTIE, "rapport_annonces_ville.csv")</span>
+<span id="cb13-48"><a href="#cb13-48" aria-hidden="true" tabindex="-1"></a>rapport.to_csv(csv, index=False, sep=";", encoding="utf-8-sig")</span>
+<span id="cb13-49"><a href="#cb13-49" aria-hidden="true" tabindex="-1"></a>print("\nRapport exporte :", csv)</span>
+<span id="cb13-50"><a href="#cb13-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-51"><a href="#cb13-51" aria-hidden="true" tabindex="-1"></a># 9. Graphique : nombre d'annonces par ville (+ prix moyen)</span>
+<span id="cb13-52"><a href="#cb13-52" aria-hidden="true" tabindex="-1"></a>fig, (g1, g2) = plt.subplots(1, 2, figsize=(12, 4.8))</span>
+<span id="cb13-53"><a href="#cb13-53" aria-hidden="true" tabindex="-1"></a>barres = g1.bar(rapport["ville"], rapport["nombre_annonces"], color="#00a3bf")</span>
+<span id="cb13-54"><a href="#cb13-54" aria-hidden="true" tabindex="-1"></a>g1.bar_label(barres)</span>
+<span id="cb13-55"><a href="#cb13-55" aria-hidden="true" tabindex="-1"></a>g1.set_title("Nombre d'annonces validées par ville")</span>
+<span id="cb13-56"><a href="#cb13-56" aria-hidden="true" tabindex="-1"></a>g1.set_ylabel("Annonces")</span>
+<span id="cb13-57"><a href="#cb13-57" aria-hidden="true" tabindex="-1"></a>barres = g2.bar(rapport["ville"], rapport["prix_moyen"], color="#a855f7")</span>
+<span id="cb13-58"><a href="#cb13-58" aria-hidden="true" tabindex="-1"></a>g2.bar_label(barres, fmt="%.0f")</span>
+<span id="cb13-59"><a href="#cb13-59" aria-hidden="true" tabindex="-1"></a>g2.set_title("Prix moyen par ville (DH)")</span>
+<span id="cb13-60"><a href="#cb13-60" aria-hidden="true" tabindex="-1"></a>for g in (g1, g2):</span>
+<span id="cb13-61"><a href="#cb13-61" aria-hidden="true" tabindex="-1"></a>    g.tick_params(axis="x", rotation=20)</span>
+<span id="cb13-62"><a href="#cb13-62" aria-hidden="true" tabindex="-1"></a>fig.suptitle(f"QuickAnnonces – {len(df)} annonces validées (MongoDB)")</span>
+<span id="cb13-63"><a href="#cb13-63" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb13-64"><a href="#cb13-64" aria-hidden="true" tabindex="-1"></a>png = os.path.join(SORTIE, "graphique_annonces_ville.png")</span>
+<span id="cb13-65"><a href="#cb13-65" aria-hidden="true" tabindex="-1"></a>fig.savefig(png, dpi=110)</span>
+<span id="cb13-66"><a href="#cb13-66" aria-hidden="true" tabindex="-1"></a>print("Graphique enregistre :", png)</span></code></pre></div>
+<p>Exécution (<code>python analyse_annonces.py</code>) :</p>
+<pre class="text"><code>130 annonces validees recuperees depuis MongoDB
+ annonce_id           titre    categorie      ville    prix vendeur
+          1       iPhone 13   Téléphonie  Marrakech  5570.0   Mehdi
+          2 Écran 27 pouces Informatique        Fès  2000.0    Omar
+          3   Veste en cuir         Mode Casablanca   900.0    Anas
+          4         Scooter    Véhicules Casablanca 11720.0  Kawtar
+          5          Montre         Mode     Tanger  1530.0    Omar
+
+Rapport par ville :
+     ville  nombre_annonces  prix_moyen  prix_min  prix_max  part_pct
+Casablanca               34      4022.0     480.0   13700.0      26.2
+     Rabat               28      2960.0     290.0    7010.0      21.5
+    Tanger               20      5102.0     500.0   12970.0      15.4
+ Marrakech               19      4298.0     620.0   12710.0      14.6
+       Fès               18      2293.0     400.0    6620.0      13.8
+   Tétouan               11      3651.0     590.0    6980.0       8.5
+
+Annonces par categorie :
+categorie
+Maison          31
+Informatique    26
+Téléphonie      26
+Mode            24
+Véhicules       23
+
+Rapport exporte : rapport_annonces_ville.csv
+Graphique enregistre : graphique_annonces_ville.png</code></pre>
+<p><img src="/images/nosql/quickannonces-graphique-ville.png" alt="Nombre d&#x27;annonces et prix moyen par ville" loading="lazy" style="max-width:100%;height:auto"></p>
+<p>Rapport <a href="/files/nosql/quickannonces/rapport_annonces_ville.csv">rapport_annonces_ville.csv</a> (séparateur « ; », s'ouvre directement dans Excel) :</p>
+<pre class="text"><code>ville;nombre_annonces;prix_moyen;prix_min;prix_max;part_pct
+Casablanca;34;4022.0;480.0;13700.0;26.2
+Rabat;28;2960.0;290.0;7010.0;21.5
+Tanger;20;5102.0;500.0;12970.0;15.4
+Marrakech;19;4298.0;620.0;12710.0;14.6
+Fès;18;2293.0;400.0;6620.0;13.8
+Tétouan;11;3651.0;590.0;6980.0;8.5</code></pre>
+<p><strong>Interprétation :</strong> Casablanca concentre le plus d'annonces (26 %), mais Tanger a le prix moyen le plus élevé (beaucoup de véhicules et d'ordinateurs) ; Fès a les annonces les moins chères.</p>
+<h2 id="criteres-de-validation">Critères de validation du sprint</h2>
+<table>
+<thead>
+<tr><th>Critère</th><th>État</th></tr>
+</thead>
+<tbody>
+<tr><td>Connexion PHP / MongoDB</td><td>OK (ping + test_connexion.php)</td></tr>
+<tr><td>Annonce validée → enregistrée dans MongoDB</td><td>OK : 130 validées = 130 documents</td></tr>
+<tr><td>Pas de doublon</td><td>OK : index unique + upsert (2<sup>e</sup> validation = mise à jour)</td></tr>
+<tr><td>Recherches et agrégations</td><td>OK (filtres Compass + 3 pipelines)</td></tr>
+<tr><td>Python récupère les annonces</td><td>OK : 130 documents dans un DataFrame</td></tr>
+<tr><td>Rapport CSV et graphique</td><td>OK : rapport_annonces_ville.csv + graphique PNG</td></tr>
+<tr><td>Cluster Atlas</td><td>Configuration décrite ; le code est prêt, seule la variable <code>MONGODB_URI</code> change</td></tr>
+</tbody>
+</table>

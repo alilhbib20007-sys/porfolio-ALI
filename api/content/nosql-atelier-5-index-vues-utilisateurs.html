@@ -1,0 +1,322 @@
+<blockquote>
+<p><strong>Exécuté avec mongosh 2.5.8 sur MongoDB 8.0 (serveur de test local)</strong>, base <code>vente_atelier</code>. La partie utilisateurs est testée sur un second serveur lancé avec <code>--auth</code> (contrôle d'accès activé). Fichiers : <a href="/files/nosql/atelier5.js">script mongosh</a> · <a href="/files/nosql/atelier5-resultats.txt">résultats bruts</a> · <a href="/files/nosql/atelier5-produits.json">produits.json</a> · <a href="/files/nosql/atelier5-produits.csv">produits.csv</a>.</p>
+</blockquote>
+<p><strong>Contexte :</strong> une boutique en ligne veut améliorer la recherche de produits, créer des vues utiles, gérer les accès à sa base et échanger des données avec des fichiers.</p>
+<h2 id="preparation">Préparation : base vente_atelier</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>db.produits.insertMany([</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  { nom: "Laptop Lenovo",     categorie: "Informatique", description: "ordinateur portable puissant", prix: 7500, stock: 12 },</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  { nom: "Souris Logitech",   categorie: "Accessoires",  description: "souris sans fil ergonomique",  prix: 250,  stock: 50 },</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  { nom: "Clavier mécanique", categorie: "Accessoires",  description: "clavier gaming mécanique",     prix: 650,  stock: 20 },</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  { nom: "Ecran Samsung",     categorie: "Informatique", description: "écran haute résolution",       prix: 1800, stock: 8 },</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  { nom: "Casque Sony",       categorie: "Audio",        description: "casque audio bluetooth",       prix: 900,  stock: 15 },</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  { nom: "Webcam HD",         categorie: "Informatique", description: "webcam pour visioconférence",  prix: 400,  stock: 0 }</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{
+  acknowledged: true,
+  insertedIds: {
+    '0': ObjectId('6b186da00ded1c09e2cebea4'),
+    '1': ObjectId('6b186da00ded1c09e2cebea5'),
+    '2': ObjectId('6b186da00ded1c09e2cebea6'),
+    '3': ObjectId('6b186da00ded1c09e2cebea7'),
+    '4': ObjectId('6b186da00ded1c09e2cebea8'),
+    '5': ObjectId('6b186da00ded1c09e2cebea9')
+  }
+}</code></pre>
+<div class="sourceCode" id="cb2"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({}, { _id: 0, nom: 1, prix: 1, stock: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Laptop Lenovo', prix: 7500, stock: 12 }
+{ nom: 'Souris Logitech', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', prix: 650, stock: 20 }
+{ nom: 'Ecran Samsung', prix: 1800, stock: 8 }
+{ nom: 'Casque Sony', prix: 900, stock: 15 }
+{ nom: 'Webcam HD', prix: 400, stock: 0 }</code></pre>
+<p><strong>Réponses :</strong> 6 produits insérés ; la <strong>Webcam HD</strong> a un stock égal à 0.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>db.produits.countDocuments()</span></code></pre></div>
+<pre class="text"><code>6</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ stock: 0 }, { _id: 0, nom: 1, stock: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Webcam HD', stock: 0 }</code></pre>
+<h2 id="partie-a-index-textuel">Partie A : index textuel</h2>
+<p>Un index <code>text</code> découpe <code>nom</code> et <code>description</code> en mots, ce qui permet <code>$text: { $search }</code>. Une collection ne peut avoir qu'un seul index textuel (il peut couvrir plusieurs champs).</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>db.produits.createIndex({ nom: "text", description: "text" })</span></code></pre></div>
+<pre class="text"><code>'nom_text_description_text'</code></pre>
+<div class="sourceCode" id="cb6"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "portable" } }, { _id: 0, nom: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Laptop Lenovo' }</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "gaming" } }, { _id: 0, nom: 1, description: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Clavier mécanique', description: 'clavier gaming mécanique' }</code></pre>
+<p>Plusieurs mots = <strong>OU</strong> : « ordinateur bluetooth » retrouve le laptop et le casque.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "ordinateur bluetooth" } }, { _id: 0, nom: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Casque Sony' }
+{ nom: 'Laptop Lenovo' }</code></pre>
+<p>Score de pertinence avec <code>$meta: "textScore"</code>, résultats triés du plus pertinent au moins pertinent.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>db.produits.find(</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  { $text: { $search: "ordinateur" } },</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  { _id: 0, score: { $meta: "textScore" }, nom: 1, description: 1 }</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>).sort({ score: { $meta: "textScore" } })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Laptop Lenovo', description: 'ordinateur portable puissant', score: 0.6666666666666666 }</code></pre>
+<h3>Travail demandé</h3>
+<p><strong>1. Recherches « sans fil », « mécanique », « haute résolution ».</strong></p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "sans fil" } }, { _id: 0, nom: 1, description: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Souris Logitech', description: 'souris sans fil ergonomique' }</code></pre>
+<div class="sourceCode" id="cb11"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "mécanique" } }, { _id: 0, nom: 1, description: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Clavier mécanique', description: 'clavier gaming mécanique' }</code></pre>
+<p>Pour exiger l'expression exacte, on la met entre guillemets : <code>"\"haute résolution\""</code>.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "\"haute résolution\"" } }, { _id: 0, nom: 1, description: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Ecran Samsung', description: 'écran haute résolution' }</code></pre>
+<p><strong>2. Pourquoi « gaming » retrouve le clavier ?</strong> Le mot <em>gaming</em> n'est pas dans le nom mais dans la <code>description</code> (« clavier gaming mécanique ») ; or l'index textuel couvre les deux champs, donc tous les mots de la description sont indexés (après <em>racinisation</em> : avec la langue par défaut <code>english</code>, « gaming » est réduit à « game », voir <code>parsedTextQuery</code>). <code>explain()</code> confirme que la recherche passe par l'index (étape <code>TEXT_MATCH</code> / <code>IXSCAN</code>) :</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "gaming" } })</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  .explain("queryPlanner").queryPlanner.winningPlan</span></code></pre></div>
+<pre class="text"><code>{
+  isCached: false,
+  stage: 'TEXT_MATCH',
+  indexPrefix: {},
+  indexName: 'nom_text_description_text',
+  parsedTextQuery: { terms: [ 'game' ], negatedTerms: [], phrases: [], negatedPhrases: [] },
+  textIndexVersion: 3,
+  inputStage: {
+    stage: 'FETCH',
+    inputStage: {
+      stage: 'IXSCAN',
+      keyPattern: { _fts: 'text', _ftsx: 1 },
+      indexName: 'nom_text_description_text',
+      isMultiKey: true,
+      isUnique: false,
+      isSparse: false,
+      isPartial: false,
+      indexVersion: 2,
+      direction: 'backward',
+      indexBounds: {}
+    }
+  }
+}</code></pre>
+<p><strong>3. Résultats triés par pertinence</strong> : recherche « clavier souris ergonomique ».</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>db.produits.find(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  { $text: { $search: "clavier souris ergonomique" } },</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  { _id: 0, nom: 1, score: { $meta: "textScore" } }</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>).sort({ score: { $meta: "textScore" } })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Souris Logitech', score: 2 }
+{ nom: 'Clavier mécanique', score: 1.4166666666666665 }</code></pre>
+<p><strong>4. Supprimer puis recréer l'index</strong> : <code>getIndexes()</code> donne son nom.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>db.produits.getIndexes()</span></code></pre></div>
+<pre class="text"><code>{ v: 2, key: { _id: 1 }, name: '_id_' }
+{
+  v: 2,
+  key: { _fts: 'text', _ftsx: 1 },
+  name: 'nom_text_description_text',
+  weights: { description: 1, nom: 1 },
+  default_language: 'english',
+  language_override: 'language',
+  textIndexVersion: 3
+}</code></pre>
+<div class="sourceCode" id="cb16"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>db.produits.dropIndex("nom_text_description_text")</span></code></pre></div>
+<pre class="text"><code>{ nIndexesWas: 2, ok: 1 }</code></pre>
+<div class="sourceCode" id="cb17"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "gaming" } })</span></code></pre></div>
+<pre class="text"><code>MongoServerError: text index required for $text query</code></pre>
+<p>Sans index textuel, <code>$text</code> est impossible (erreur ci-dessus). On le recrée :</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>db.produits.createIndex({ nom: "text", description: "text" })</span></code></pre></div>
+<pre class="text"><code>'nom_text_description_text'</code></pre>
+<h2 id="partie-b-vues">Partie B : création et utilisation d'une vue</h2>
+<div class="sourceCode" id="cb19"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>db.createView("produits_disponibles", "produits", [</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  { $match: { stock: { $gt: 0 } } },</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, nom: 1, categorie: 1, prix: 1, stock: 1 } },</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  { $sort: { categorie: 1, prix: 1 } }</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<div class="sourceCode" id="cb20"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>db.produits_disponibles.find()</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Souris Logitech', categorie: 'Accessoires', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', categorie: 'Accessoires', prix: 650, stock: 20 }
+{ nom: 'Casque Sony', categorie: 'Audio', prix: 900, stock: 15 }
+{ nom: 'Ecran Samsung', categorie: 'Informatique', prix: 1800, stock: 8 }
+{ nom: 'Laptop Lenovo', categorie: 'Informatique', prix: 7500, stock: 12 }</code></pre>
+<div class="sourceCode" id="cb21"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>db.produits_disponibles.find({ categorie: "Informatique" })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Ecran Samsung', categorie: 'Informatique', prix: 1800, stock: 8 }
+{ nom: 'Laptop Lenovo', categorie: 'Informatique', prix: 7500, stock: 12 }</code></pre>
+<div class="sourceCode" id="cb22"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>db.produits_disponibles.find({ prix: { $lt: 1000 } })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Souris Logitech', categorie: 'Accessoires', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', categorie: 'Accessoires', prix: 650, stock: 20 }
+{ nom: 'Casque Sony', categorie: 'Audio', prix: 900, stock: 15 }</code></pre>
+<div class="sourceCode" id="cb23"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>db.getCollectionInfos({ type: "view" })</span></code></pre></div>
+<pre class="text"><code>{
+  name: 'produits_disponibles',
+  type: 'view',
+  options: {
+    viewOn: 'produits',
+    pipeline: [
+      { '$match': { stock: { '$gt': 0 } } },
+      { '$project': { _id: 0, nom: 1, categorie: 1, prix: 1, stock: 1 } },
+      { '$sort': { categorie: 1, prix: 1 } }
+    ]
+  },
+  info: { readOnly: true }
+}</code></pre>
+<h3>Travail demandé</h3>
+<p><strong>Vue <code>produits_cher</code></strong> : prix &gt; 1000, avec seulement nom, prix et catégorie.</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>db.createView("produits_cher", "produits", [</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  { $match: { prix: { $gt: 1000 } } },</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, nom: 1, prix: 1, categorie: 1 } }</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<div class="sourceCode" id="cb25"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>db.produits_cher.find()</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Laptop Lenovo', categorie: 'Informatique', prix: 7500 }
+{ nom: 'Ecran Samsung', categorie: 'Informatique', prix: 1800 }</code></pre>
+<p><strong>Collection ou vue ?</strong></p>
+<table>
+<thead>
+<tr><th></th><th>Collection</th><th>Vue</th></tr>
+</thead>
+<tbody>
+<tr><td>Stockage</td><td>Les documents sont enregistrés sur le disque</td><td>Rien n'est stocké : la pipeline est recalculée à chaque lecture</td></tr>
+<tr><td>Écriture</td><td>insert / update / delete possibles</td><td>Lecture seule</td></tr>
+<tr><td>Mise à jour</td><td>—</td><td>Toujours à jour avec la collection source</td></tr>
+<tr><td>Usage</td><td>Données de l'application</td><td>Exposer un sous-ensemble ou un calcul (sécurité, simplicité)</td></tr>
+</tbody>
+</table>
+<p>Une insertion dans une vue est refusée :</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>db.produits_cher.insertOne({ nom: "Test", prix: 5000 })</span></code></pre></div>
+<pre class="text"><code>MongoServerError: Namespace vente_atelier.produits_cher is a view, not a collection</code></pre>
+<p>Suppression d'une vue (la collection <code>produits</code> n'est pas touchée) :</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>db.produits_disponibles.drop()</span></code></pre></div>
+<pre class="text"><code>true</code></pre>
+<div class="sourceCode" id="cb28"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>db.getCollectionNames()</span></code></pre></div>
+<pre class="text"><code>'system.views'
+'produits'
+'produits_cher'</code></pre>
+<h2 id="partie-c-utilisateurs">Partie C : gestion des utilisateurs et des rôles</h2>
+<p>Test réalisé sur un serveur MongoDB démarré avec <code>mongod --auth</code> : sans compte, aucune opération n'est permise. <strong>Sécurité :</strong> les mots de passe ne sont jamais écrits dans le script ; <code>passwordPrompt()</code> les demande au clavier (dans ce test, des mots de passe aléatoires générés au moment de l'exécution ont été utilisés).</p>
+<p><strong>Sans authentification</strong>, la lecture est refusée :</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>db.produits.find()</span></code></pre></div>
+<pre class="text"><code>MongoServerError: Command find requires authentication</code></pre>
+<p>Connecté en administrateur, on crée les deux comptes :</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>db.createUser({</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  user: "lecteur",</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  pwd: passwordPrompt(),</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  roles: [{ role: "read", db: "vente_atelier" }]</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<div class="sourceCode" id="cb31"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>db.createUser({</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  user: "gestionnaire",</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  pwd: passwordPrompt(),</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  roles: [{ role: "readWrite", db: "vente_atelier" }]</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<p><strong>Afficher les comptes et leurs rôles</strong> (sans mot de passe) :</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>db.getUsers().users.map(u =&gt; ({ user: u.user, db: u.db, roles: u.roles }))</span></code></pre></div>
+<pre class="text"><code>{ user: 'gestionnaire', db: 'vente_atelier', roles: [ { role: 'readWrite', db: 'vente_atelier' } ] }
+{ user: 'lecteur', db: 'vente_atelier', roles: [ { role: 'read', db: 'vente_atelier' } ] }</code></pre>
+<div class="sourceCode" id="cb33"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>db.getUser("lecteur")</span></code></pre></div>
+<pre class="text"><code>{
+  _id: 'vente_atelier.lecteur',
+  userId: UUID('75341a88-213d-4b4e-9c80-11bad07bde00'),
+  user: 'lecteur',
+  db: 'vente_atelier',
+  roles: [ { role: 'read', db: 'vente_atelier' } ],
+  mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+}</code></pre>
+<p><strong>Le lecteur peut lire</strong> les produits :</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>db.auth("lecteur", passwordPrompt())</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>db.produits.find({}, { _id: 0, nom: 1, prix: 1 })</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }
+{ nom: 'Laptop Lenovo', prix: 7500 }
+{ nom: 'Souris Logitech', prix: 250 }
+{ nom: 'Casque Sony', prix: 900 }</code></pre>
+<p><strong>Le lecteur ne peut pas écrire</strong> : le rôle <code>read</code> n'a pas l'action <code>insert</code>, MongoDB renvoie une erreur <em>Unauthorized</em> (code 13).</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>db.auth("lecteur", passwordPrompt())</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>db.produits.insertOne({ nom: "Tapis de souris", prix: 80, stock: 40 })</span></code></pre></div>
+<pre class="text"><code>MongoServerError: not authorized on vente_atelier to execute command { insert: "produits", documents: [ { nom: "Tapis de souris", prix: 80, stock: 40, _id: ObjectId('6b186dac5326dd232acebea4') } ], ordered: true, lsid: { id: UUID("556b53c2-44c9-49bf-8237-d72d47b5a359") }, $db: "vente_atelier" }</code></pre>
+<p><strong>Le gestionnaire peut insérer</strong> (rôle <code>readWrite</code>) :</p>
+<div class="sourceCode" id="cb36"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>db.auth("gestionnaire", passwordPrompt())</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>db.produits.insertOne({ nom: "Tapis de souris", prix: 80, stock: 40 })</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>db.produits.countDocuments()</span></code></pre></div>
+<pre class="text"><code>true
+4</code></pre>
+<p>Mais il ne peut pas gérer les comptes (pas de rôle <code>userAdmin</code>) :</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>db.auth("gestionnaire", passwordPrompt())</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>db.createUser({ user: "pirate", pwd: passwordPrompt(), roles: ["readWrite"] })</span></code></pre></div>
+<pre class="text"><code>MongoServerError: not authorized on vente_atelier to execute command { createUser: "pirate", pwd: "xxx", roles: [ "readWrite" ], lsid: { id: UUID("4ab7d77b-f3e6-45ca-98db-cd66a673f2fa") }, $db: "vente_atelier" }</code></pre>
+<p><strong>Supprimer le compte de test lecteur</strong> (en administrateur) :</p>
+<div class="sourceCode" id="cb38"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>db.dropUser("lecteur")</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<div class="sourceCode" id="cb39"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>db.getUsers().users.map(u =&gt; u.user)</span></code></pre></div>
+<pre class="text"><code>'gestionnaire'</code></pre>
+<h2 id="partie-d-export-import">Partie D : export et import</h2>
+<p><code>mongoexport</code> et <code>mongoimport</code> sont des outils du <strong>terminal système</strong> (MongoDB Database Tools), pas des commandes mongosh.</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>mongoexport --db vente_atelier --collection produits --out produits.json</span></code></pre></div>
+<pre class="text"><code>connected to: mongodb://127.0.0.1:27099
+exported 6 records</code></pre>
+<div class="sourceCode" id="cb41"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>mongoexport --db vente_atelier --collection produits \</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  --type=csv --fields nom,categorie,prix,stock --out produits.csv</span></code></pre></div>
+<pre class="text"><code>connected to: mongodb://127.0.0.1:27099
+exported 6 records</code></pre>
+<p>Contenu de <code>produits.csv</code> :</p>
+<pre class="text"><code>nom,categorie,prix,stock
+Laptop Lenovo,Informatique,7500,12
+Souris Logitech,Accessoires,250,50
+Clavier mécanique,Accessoires,650,20
+Ecran Samsung,Informatique,1800,8
+Casque Sony,Audio,900,15
+Webcam HD,Informatique,400,0</code></pre>
+<div class="sourceCode" id="cb42"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>mongoimport --db vente_atelier --collection produits_backup --file produits.json</span></code></pre></div>
+<pre class="text"><code>connected to: mongodb://127.0.0.1:27099
+6 document(s) imported successfully. 0 document(s) failed to import.</code></pre>
+<div class="sourceCode" id="cb43"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>mongoimport --db vente_atelier --collection produits_csv \</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  --type=csv --headerline --file produits.csv</span></code></pre></div>
+<pre class="text"><code>connected to: mongodb://127.0.0.1:27099
+6 document(s) imported successfully. 0 document(s) failed to import.</code></pre>
+<p><strong>Vérification</strong> : même nombre de documents, et les mêmes <code>_id</code> dans la sauvegarde JSON (le JSON conserve les types, le CSV recrée de nouveaux <code>_id</code> et ne garde que les champs exportés).</p>
+<div class="sourceCode" id="cb44"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>({ produits: db.produits.countDocuments(),</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>   produits_backup: db.produits_backup.countDocuments(),</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>   produits_csv: db.produits_csv.countDocuments() })</span></code></pre></div>
+<pre class="text"><code>{ produits: 6, produits_backup: 6, produits_csv: 6 }</code></pre>
+<div class="sourceCode" id="cb45"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>db.produits.aggregate([</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  { $lookup: { from: "produits_backup", localField: "_id", foreignField: "_id", as: "copie" } },</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, nom: 1, identique_dans_backup: { $eq: [{ $size: "$copie" }, 1] } } }</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Laptop Lenovo', identique_dans_backup: true }
+{ nom: 'Souris Logitech', identique_dans_backup: true }
+{ nom: 'Clavier mécanique', identique_dans_backup: true }
+{ nom: 'Ecran Samsung', identique_dans_backup: true }
+{ nom: 'Casque Sony', identique_dans_backup: true }
+{ nom: 'Webcam HD', identique_dans_backup: true }</code></pre>
+<div class="sourceCode" id="cb46"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>db.produits_csv.findOne({ nom: "Webcam HD" })</span></code></pre></div>
+<pre class="text"><code>{ _id: ObjectId('6b186dae41cf9809373d852c'), nom: 'Webcam HD', categorie: 'Informatique', prix: 400, stock: 0 }</code></pre>
+<h2 id="mini-defi-final">Mini-défi final</h2>
+<p><strong>1.</strong> L'index textuel sur nom et description existe déjà (recréé en partie A) :</p>
+<div class="sourceCode" id="cb47"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>db.produits.getIndexes().filter(i =&gt; i.key._fts).map(i =&gt; i.name)</span></code></pre></div>
+<pre class="text"><code>'nom_text_description_text'</code></pre>
+<p><strong>2.</strong> Produit contenant « audio » ou « ergonomique » :</p>
+<div class="sourceCode" id="cb48"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>db.produits.find({ $text: { $search: "audio ergonomique" } }, { _id: 0, nom: 1, description: 1 })</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Casque Sony', description: 'casque audio bluetooth' }
+{ nom: 'Souris Logitech', description: 'souris sans fil ergonomique' }</code></pre>
+<p><strong>3.</strong> Vue <code>produits_en_stock</code> : stock &gt; 0 et prix &lt; 1000.</p>
+<div class="sourceCode" id="cb49"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>db.createView("produits_en_stock", "produits", [</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  { $match: { stock: { $gt: 0 }, prix: { $lt: 1000 } } },</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, nom: 1, categorie: 1, prix: 1, stock: 1 } }</span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<div class="sourceCode" id="cb50"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>db.produits_en_stock.find()</span></code></pre></div>
+<pre class="text"><code>{ nom: 'Souris Logitech', categorie: 'Accessoires', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', categorie: 'Accessoires', prix: 650, stock: 20 }
+{ nom: 'Casque Sony', categorie: 'Audio', prix: 900, stock: 15 }</code></pre>
+<p><strong>4.</strong> Utilisateur <code>consultant</code> avec le rôle <code>read</code> (sur le serveur avec authentification) :</p>
+<div class="sourceCode" id="cb51"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>db.createUser({</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  user: "consultant",</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  pwd: passwordPrompt(),</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>  roles: [{ role: "read", db: "vente_atelier" }]</span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<div class="sourceCode" id="cb52"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>db.getUser("consultant").roles</span></code></pre></div>
+<pre class="text"><code>{ role: 'read', db: 'vente_atelier' }</code></pre>
+<p><strong>5. Exporter les données de la vue.</strong> Une vue se lit comme une collection, donc <code>mongoexport</code> accepte directement son nom : l'export contient exactement le résultat de la pipeline (filtre + projection). C'est la méthode la plus simple, sans créer de copie. Alternative : matérialiser la vue avec <code>$out</code> puis exporter cette collection.</p>
+<div class="sourceCode" id="cb53"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>mongoexport --db vente_atelier --collection produits_en_stock --type=csv \</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  --fields nom,categorie,prix,stock --out produits_en_stock.csv</span></code></pre></div>
+<pre class="text"><code>connected to: mongodb://127.0.0.1:27099
+exported 3 records</code></pre>
+<pre class="text"><code>nom,categorie,prix,stock
+Souris Logitech,Accessoires,250,50
+Clavier mécanique,Accessoires,650,20
+Casque Sony,Audio,900,15</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<ul>
+<li><strong>Index textuel</strong> : recherche par mots dans plusieurs champs, avec un score de pertinence ; indispensable pour <code>$text</code>.</li>
+<li><strong>Vues</strong> : un résultat d'agrégation toujours à jour, en lecture seule, qui simplifie et protège l'accès aux données.</li>
+<li><strong>Rôles</strong> : principe du moindre privilège (<code>read</code> pour consulter, <code>readWrite</code> pour gérer les données, <code>userAdmin</code> pour les comptes) ; mots de passe jamais en clair dans les scripts.</li>
+<li><strong>Import / export</strong> : JSON pour une sauvegarde fidèle (types et <code>_id</code>), CSV pour échanger avec un tableur.</li>
+</ul>

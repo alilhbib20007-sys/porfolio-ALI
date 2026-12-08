@@ -1,0 +1,38 @@
+<?php
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/mongodb.php';
+
+// Etape 4 : l'administrateur valide une annonce.
+// 1) MySQL : statut en_attente -> validee   2) lecture de l'annonce   3) copie dans MongoDB
+function valider_annonce(PDO $pdo, int $id): array
+{
+    $pdo->beginTransaction();
+    $s = $pdo->prepare('SELECT statut FROM annonces WHERE id = ? FOR UPDATE');
+    $s->execute([$id]);
+    $statut = $s->fetchColumn();
+    if ($statut === false || $statut === 'refusee') {
+        $pdo->rollBack();
+        throw new InvalidArgumentException("Annonce $id introuvable ou refusée.");
+    }
+    if ($statut === 'en_attente') {
+        $pdo->prepare("UPDATE annonces SET statut = 'validee', date_validation = NOW() WHERE id = ?")->execute([$id]);
+    }
+
+    $sel = $pdo->prepare("SELECT a.id AS annonce_id, a.titre, c.nom AS categorie, a.ville, a.prix,
+                                 u.nom AS vendeur
+                          FROM annonces a
+                          JOIN categories c ON c.id = a.categorie_id
+                          JOIN users u      ON u.id = a.user_id
+                          WHERE a.id = ?");
+    $sel->execute([$id]);
+    $annonce = $sel->fetch();
+
+    try {
+        $etat = mongo_enregistrer_annonce($annonce);   // upsert sur annonce_id : pas de doublon
+    } catch (Throwable $e) {
+        $pdo->rollBack();   // si MongoDB echoue, la validation MySQL est annulee
+        throw $e;
+    }
+    $pdo->commit();
+    return ['annonce' => $annonce, 'mongodb' => $etat];
+}

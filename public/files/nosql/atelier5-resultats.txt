@@ -1,0 +1,270 @@
+Résultats mongosh (MongoDB 8.0) - base vente_atelier
+
+// db.dropDatabase();
+
+
+// db.produits.insertMany([
+{
+  acknowledged: true,
+  insertedIds: {
+    '0': ObjectId('6b186da00ded1c09e2cebea4'),
+    '1': ObjectId('6b186da00ded1c09e2cebea5'),
+    '2': ObjectId('6b186da00ded1c09e2cebea6'),
+    '3': ObjectId('6b186da00ded1c09e2cebea7'),
+    '4': ObjectId('6b186da00ded1c09e2cebea8'),
+    '5': ObjectId('6b186da00ded1c09e2cebea9')
+  }
+}
+
+// db.produits.find({}, { _id: 0, nom: 1, prix: 1, stock: 1 })
+{ nom: 'Laptop Lenovo', prix: 7500, stock: 12 }
+{ nom: 'Souris Logitech', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', prix: 650, stock: 20 }
+{ nom: 'Ecran Samsung', prix: 1800, stock: 8 }
+{ nom: 'Casque Sony', prix: 900, stock: 15 }
+{ nom: 'Webcam HD', prix: 400, stock: 0 }
+
+// db.produits.countDocuments()
+6
+
+// db.produits.find({ stock: 0 }, { _id: 0, nom: 1, stock: 1 })
+{ nom: 'Webcam HD', stock: 0 }
+
+// db.produits.createIndex({ nom: "text", description: "text" })
+'nom_text_description_text'
+
+// db.produits.find({ $text: { $search: "portable" } }, { _id: 0, nom: 1 })
+{ nom: 'Laptop Lenovo' }
+
+// db.produits.find({ $text: { $search: "gaming" } }, { _id: 0, nom: 1, description: 1 })
+{ nom: 'Clavier mécanique', description: 'clavier gaming mécanique' }
+
+// db.produits.find({ $text: { $search: "ordinateur bluetooth" } }, { _id: 0, nom: 1 })
+{ nom: 'Casque Sony' }
+{ nom: 'Laptop Lenovo' }
+
+// db.produits.find(
+{ nom: 'Laptop Lenovo', description: 'ordinateur portable puissant', score: 0.6666666666666666 }
+
+// db.produits.find({ $text: { $search: "sans fil" } }, { _id: 0, nom: 1, description: 1 })
+{ nom: 'Souris Logitech', description: 'souris sans fil ergonomique' }
+
+// db.produits.find({ $text: { $search: "mécanique" } }, { _id: 0, nom: 1, description: 1 })
+{ nom: 'Clavier mécanique', description: 'clavier gaming mécanique' }
+
+// db.produits.find({ $text: { $search: "\"haute résolution\"" } }, { _id: 0, nom: 1, description: 1 })
+{ nom: 'Ecran Samsung', description: 'écran haute résolution' }
+
+// db.produits.find({ $text: { $search: "gaming" } })
+{
+  isCached: false,
+  stage: 'TEXT_MATCH',
+  indexPrefix: {},
+  indexName: 'nom_text_description_text',
+  parsedTextQuery: { terms: [ 'game' ], negatedTerms: [], phrases: [], negatedPhrases: [] },
+  textIndexVersion: 3,
+  inputStage: {
+    stage: 'FETCH',
+    inputStage: {
+      stage: 'IXSCAN',
+      keyPattern: { _fts: 'text', _ftsx: 1 },
+      indexName: 'nom_text_description_text',
+      isMultiKey: true,
+      isUnique: false,
+      isSparse: false,
+      isPartial: false,
+      indexVersion: 2,
+      direction: 'backward',
+      indexBounds: {}
+    }
+  }
+}
+
+// db.produits.find(
+{ nom: 'Souris Logitech', score: 2 }
+{ nom: 'Clavier mécanique', score: 1.4166666666666665 }
+
+// db.produits.getIndexes()
+{ v: 2, key: { _id: 1 }, name: '_id_' }
+{
+  v: 2,
+  key: { _fts: 'text', _ftsx: 1 },
+  name: 'nom_text_description_text',
+  weights: { description: 1, nom: 1 },
+  default_language: 'english',
+  language_override: 'language',
+  textIndexVersion: 3
+}
+
+// db.produits.dropIndex("nom_text_description_text")
+{ nIndexesWas: 2, ok: 1 }
+
+// recherche sans index
+MongoServerError: text index required for $text query
+
+// recreation index
+'nom_text_description_text'
+
+// db.produits_disponibles.drop(); db.produits_cher.drop(); db.produits_en_stock.drop();
+
+
+// db.createView("produits_disponibles", "produits", [
+{ ok: 1 }
+
+// db.produits_disponibles.find()
+{ nom: 'Souris Logitech', categorie: 'Accessoires', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', categorie: 'Accessoires', prix: 650, stock: 20 }
+{ nom: 'Casque Sony', categorie: 'Audio', prix: 900, stock: 15 }
+{ nom: 'Ecran Samsung', categorie: 'Informatique', prix: 1800, stock: 8 }
+{ nom: 'Laptop Lenovo', categorie: 'Informatique', prix: 7500, stock: 12 }
+
+// db.produits_disponibles.find({ categorie: "Informatique" })
+{ nom: 'Ecran Samsung', categorie: 'Informatique', prix: 1800, stock: 8 }
+{ nom: 'Laptop Lenovo', categorie: 'Informatique', prix: 7500, stock: 12 }
+
+// db.produits_disponibles.find({ prix: { $lt: 1000 } })
+{ nom: 'Souris Logitech', categorie: 'Accessoires', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', categorie: 'Accessoires', prix: 650, stock: 20 }
+{ nom: 'Casque Sony', categorie: 'Audio', prix: 900, stock: 15 }
+
+// db.getCollectionInfos({ type: "view" })
+{
+  name: 'produits_disponibles',
+  type: 'view',
+  options: {
+    viewOn: 'produits',
+    pipeline: [
+      { '$match': { stock: { '$gt': 0 } } },
+      { '$project': { _id: 0, nom: 1, categorie: 1, prix: 1, stock: 1 } },
+      { '$sort': { categorie: 1, prix: 1 } }
+    ]
+  },
+  info: { readOnly: true }
+}
+
+// db.createView("produits_cher", "produits", [
+{ ok: 1 }
+
+// db.produits_cher.find()
+{ nom: 'Laptop Lenovo', categorie: 'Informatique', prix: 7500 }
+{ nom: 'Ecran Samsung', categorie: 'Informatique', prix: 1800 }
+
+// insert dans vue
+MongoServerError: Namespace vente_atelier.produits_cher is a view, not a collection
+
+// db.produits_disponibles.drop()
+true
+
+// db.getCollectionNames()
+'system.views'
+'produits'
+'produits_cher'
+
+// admin
+
+
+// sans auth
+MongoServerError: Command find requires authentication
+
+// db.createUser({
+{ ok: 1 }
+
+// db.createUser({
+{ ok: 1 }
+
+// db.getUsers().users.map(u => ({ user: u.user, db: u.db, roles: u.roles }))
+{ user: 'gestionnaire', db: 'vente_atelier', roles: [ { role: 'readWrite', db: 'vente_atelier' } ] }
+{ user: 'lecteur', db: 'vente_atelier', roles: [ { role: 'read', db: 'vente_atelier' } ] }
+
+// db.getUser("lecteur")
+{
+  _id: 'vente_atelier.lecteur',
+  userId: UUID('75341a88-213d-4b4e-9c80-11bad07bde00'),
+  user: 'lecteur',
+  db: 'vente_atelier',
+  roles: [ { role: 'read', db: 'vente_atelier' } ],
+  mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+}
+
+// db.auth("lecteur", passwordPrompt())
+{ ok: 1 }
+{ nom: 'Laptop Lenovo', prix: 7500 }
+{ nom: 'Souris Logitech', prix: 250 }
+{ nom: 'Casque Sony', prix: 900 }
+
+// db.auth("lecteur", passwordPrompt())
+MongoServerError: not authorized on vente_atelier to execute command { insert: "produits", documents: [ { nom: "Tapis de souris", prix: 80, stock: 40, _id: ObjectId('6b186dac5326dd232acebea4') } ], ordered: true, lsid: { id: UUID("556b53c2-44c9-49bf-8237-d72d47b5a359") }, $db: "vente_atelier" }
+
+// db.auth("gestionnaire", passwordPrompt())
+true
+4
+
+// db.auth("gestionnaire", passwordPrompt())
+MongoServerError: not authorized on vente_atelier to execute command { createUser: "pirate", pwd: "xxx", roles: [ "readWrite" ], lsid: { id: UUID("4ab7d77b-f3e6-45ca-98db-cd66a673f2fa") }, $db: "vente_atelier" }
+
+// db.dropUser("lecteur")
+{ ok: 1 }
+
+// apres dropUser
+'gestionnaire'
+
+$ mongoexport --db vente_atelier --collection produits --out produits.json
+connected to: mongodb://127.0.0.1:27099
+exported 6 records
+
+$ mongoexport --db vente_atelier --collection produits \
+  --type=csv --fields nom,categorie,prix,stock --out produits.csv
+connected to: mongodb://127.0.0.1:27099
+exported 6 records
+
+// db.produits_backup.drop(); db.produits_csv.drop();
+
+
+$ mongoimport --db vente_atelier --collection produits_backup --file produits.json
+connected to: mongodb://127.0.0.1:27099
+6 document(s) imported successfully. 0 document(s) failed to import.
+
+$ mongoimport --db vente_atelier --collection produits_csv \
+  --type=csv --headerline --file produits.csv
+connected to: mongodb://127.0.0.1:27099
+6 document(s) imported successfully. 0 document(s) failed to import.
+
+// ({ produits: db.produits.countDocuments(),
+{ produits: 6, produits_backup: 6, produits_csv: 6 }
+
+// db.produits.aggregate([
+{ nom: 'Laptop Lenovo', identique_dans_backup: true }
+{ nom: 'Souris Logitech', identique_dans_backup: true }
+{ nom: 'Clavier mécanique', identique_dans_backup: true }
+{ nom: 'Ecran Samsung', identique_dans_backup: true }
+{ nom: 'Casque Sony', identique_dans_backup: true }
+{ nom: 'Webcam HD', identique_dans_backup: true }
+
+// db.produits_csv.findOne({ nom: "Webcam HD" })
+{ _id: ObjectId('6b186dae41cf9809373d852c'), nom: 'Webcam HD', categorie: 'Informatique', prix: 400, stock: 0 }
+
+// db.produits.getIndexes().filter(i => i.key._fts).map(i => i.name)
+'nom_text_description_text'
+
+// db.produits.find({ $text: { $search: "audio ergonomique" } }, { _id: 0, nom: 1, description: 1 })
+{ nom: 'Casque Sony', description: 'casque audio bluetooth' }
+{ nom: 'Souris Logitech', description: 'souris sans fil ergonomique' }
+
+// db.createView("produits_en_stock", "produits", [
+{ ok: 1 }
+
+// db.produits_en_stock.find()
+{ nom: 'Souris Logitech', categorie: 'Accessoires', prix: 250, stock: 50 }
+{ nom: 'Clavier mécanique', categorie: 'Accessoires', prix: 650, stock: 20 }
+{ nom: 'Casque Sony', categorie: 'Audio', prix: 900, stock: 15 }
+
+// db.createUser({
+{ ok: 1 }
+
+// db.getUser("consultant").roles
+{ role: 'read', db: 'vente_atelier' }
+
+$ mongoexport --db vente_atelier --collection produits_en_stock --type=csv \
+  --fields nom,categorie,prix,stock --out produits_en_stock.csv
+connected to: mongodb://127.0.0.1:27099
+exported 3 records

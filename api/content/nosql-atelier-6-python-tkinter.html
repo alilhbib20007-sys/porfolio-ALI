@@ -1,0 +1,166 @@
+<blockquote>
+<p><strong>Réalisé et testé :</strong> les trois applications ont été lancées sur Windows (Python 3.10, Tkinter 8.6, pymongo 4.18) avec une base MongoDB 8.0 de test ; les captures ci-dessous sont de vraies captures des fenêtres. Le même code se connecte à <strong>MongoDB Atlas</strong> : il suffit de mettre l'URI <code>mongodb+srv://…</code> dans la variable d'environnement <code>MONGODB_URI</code>. Code source : <a href="/files/nosql/atelier6/gui_atlas.py">gui_atlas.py</a> · <a href="/files/nosql/atelier6/dashboard.py">dashboard.py</a> · <a href="/files/nosql/atelier6/challenge_app.py">challenge_app.py</a> · <a href="/files/nosql/atelier6/stagiaires_repo.py">stagiaires_repo.py</a> · <a href="/files/nosql/atelier6/exports.py">exports.py</a>.</p>
+</blockquote>
+<p><strong>Contexte :</strong> le personnel administratif d'un centre de formation veut une application simple pour <strong>voir la liste des stagiaires</strong>, <strong>ajouter un stagiaire</strong> et <strong>filtrer par ville</strong>, puis un <strong>tableau de bord</strong> statistique. Collection <code>stagiaires</code> de la base <code>centre_formation</code>.</p>
+<h2 id="configuration-atlas">Configuration MongoDB Atlas et du projet</h2>
+<ul>
+<li>Cluster <strong>Free Tier</strong>, utilisateur de base de données dédié avec le rôle <em>readWrite</em> (pas le compte administrateur).</li>
+<li><strong>Network Access</strong> : <code>0.0.0.0/0</code> autorise <em>toutes</em> les adresses IP du monde. Acceptable pour un atelier, <strong>à éviter en production</strong> où l'on autorise seulement les IP précises des serveurs.</li>
+<li>L'URI de connexion contient le mot de passe : elle n'est <strong>jamais</strong> écrite dans le code ni envoyée sur GitLab. <code>config.py</code> la lit dans une variable d'environnement et il est ignoré par Git.</li>
+</ul>
+<pre class="text"><code>atelier6_gui_atlas/
+├── config_example.py     # modèle (à copier en config.py, ignoré par Git)
+├── requirements.txt      # pymongo, matplotlib, pandas, openpyxl
+├── init_stagiaires.py    # remplit la collection (40 stagiaires de test)
+├── gui_atlas.py          # Partie 1 : back-office (liste, ajout, filtre par ville)
+├── dashboard.py          # Partie 2 : tableau de bord statistique
+├── stagiaires_repo.py    # Challenge : CRUD, recherche avancée, statistiques
+├── exports.py            # Challenge : export Excel et PDF
+├── challenge_app.py      # Challenge : application complète
+└── test_crud.py          # tests de toutes les fonctionnalités</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a># Copier ce fichier en config.py (config.py est ignore par Git).</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a># Le mot de passe n'est jamais ecrit dans le code : l'URI est lue</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a># dans la variable d'environnement MONGODB_URI.</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>#</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>#   PowerShell :  $env:MONGODB_URI = "mongodb+srv://&lt;utilisateur&gt;:&lt;mot_de_passe&gt;@&lt;cluster&gt;.mongodb.net/"</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>#   Bash       :  export MONGODB_URI="mongodb+srv://&lt;utilisateur&gt;:&lt;mot_de_passe&gt;@&lt;cluster&gt;.mongodb.net/"</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>import os</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>MONGODB_URI = os.environ.get("MONGODB_URI", "mongodb://127.0.0.1:27017/")</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>DB_NAME = os.environ.get("DB_NAME", "centre_formation")</span></code></pre></div>
+<p><strong>Exercice 1 – tester la connexion</strong> (<code>python gui_atlas.py</code> affiche d'abord les collections) :</p>
+<pre class="text"><code>Collections disponibles : ['stagiaires']</code></pre>
+<h2 id="partie-1-back-office">Partie 1 : back-office des stagiaires (Tkinter)</h2>
+<p>Fenêtre avec un formulaire d'ajout, un menu déroulant des villes, un bouton Rafraîchir et un tableau <code>Treeview</code>. Les villes du menu viennent de <code>distinct("ville")</code> (valeurs uniques, triées) ; le filtre utilise une <strong>agrégation</strong> <code>$match</code> + <code>$sort</code>. Améliorations par rapport au code de l'énoncé : messages d'erreur dans des boîtes de dialogue (au lieu de <code>print</code>), compteur de résultats, ville conservée après un ajout.</p>
+<p><img src="/images/nosql/atelier6-liste.png" alt="Back-office : liste des 40 stagiaires" loading="lazy" style="max-width:100%;height:auto"></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>    # Villes distinctes avec distinct()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    def load_villes(self):</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        villes = ["(Toutes)"] + sorted(v for v in self.db.stagiaires.distinct("ville") if v)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        self.combo_ville["values"] = villes</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        if self.combo_ville.get() not in villes:</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>            self.combo_ville.current(0)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    def on_ville_changed(self, _event=None):</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        self.load_stagiaires()</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    def load_stagiaires(self):</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        for row in self.tree.get_children():</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            self.tree.delete(row)</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        ville = self.combo_ville.get()</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        # Filtre par ville avec une agregation MongoDB ($match + $sort)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        pipeline = [] if ville in ("", "(Toutes)") else [{"$match": {"ville": ville}}]</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        pipeline.append({"$sort": {"nom": 1}})</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        n = 0</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        for s in self.db.stagiaires.aggregate(pipeline):</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>            self.tree.insert("", tk.END, values=(s.get("nom", ""), s.get("email", ""), s.get("age", ""),</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>                                                 s.get("ville", ""), s.get("filiere", "")))</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>            n += 1</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        self.status["text"] = f"{n} stagiaire(s) affiché(s)"</span></code></pre></div>
+<p>Filtre sur <strong>Tanger</strong>, puis ajout du stagiaire « Ali El Habib » : la liste se met à jour immédiatement (18 stagiaires).</p>
+<p><img src="/images/nosql/atelier6-filtre-ville.png" alt="Filtre par ville Tanger" loading="lazy" style="max-width:100%;height:auto"></p>
+<p><img src="/images/nosql/atelier6-ajout.png" alt="Après l&#x27;ajout d&#x27;un stagiaire à Tanger" loading="lazy" style="max-width:100%;height:auto"></p>
+<h3>Versionner le projet (GitLab)</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>git init</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>git add .</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>git commit -m "Atelier 6 - GUI Python + MongoDB Atlas + filtre par ville"</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>git remote add origin git@gitlab.com:&lt;utilisateur&gt;/atelier6_gui_atlas.git</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>git push -u origin main</span></code></pre></div>
+<p>Le fichier <a href="/files/nosql/atelier6/gitignore.txt">.gitignore</a> exclut <code>config.py</code>, donc aucun identifiant n'est publié.</p>
+<h2 id="partie-2-tableau-de-bord">Partie 2 : tableau de bord statistique (Matplotlib)</h2>
+<p>Trois boutons, trois agrégations MongoDB, un graphique intégré à Tkinter avec <code>FigureCanvasTkAgg</code> :</p>
+<table>
+<thead>
+<tr><th>Bouton</th><th>Pipeline MongoDB</th><th>Graphique</th></tr>
+</thead>
+<tbody>
+<tr><td>Répartition par ville</td><td><code>$group: { _id: "$ville", total: { $sum: 1 } }</code> + <code>$sort</code></td><td>Barres</td></tr>
+<tr><td>Répartition par filière</td><td><code>$group: { _id: "$filiere", total: { $sum: 1 } }</code></td><td>Camembert</td></tr>
+<tr><td>Âge moyen par ville</td><td><code>$match: { age: { $ne: null } }</code> + <code>$avg: "$age"</code></td><td>Courbe</td></tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>PIPELINE_VILLE = [{"$group": {"_id": "$ville", "total": {"$sum": 1}}}, {"$sort": {"total": -1}}]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>PIPELINE_FILIERE = [{"$group": {"_id": "$filiere", "total": {"$sum": 1}}}, {"$sort": {"total": -1}}]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>PIPELINE_AGE = [{"$match": {"age": {"$ne": None}}},</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                {"$group": {"_id": "$ville", "age_moyen": {"$avg": "$age"}}},</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                {"$sort": {"age_moyen": 1}}]</span></code></pre></div>
+<p><img src="/images/nosql/atelier6-dashboard-ville.png" alt="Tableau de bord : répartition par ville" loading="lazy" style="max-width:100%;height:auto"></p>
+<p><img src="/images/nosql/atelier6-dashboard-filiere.png" alt="Tableau de bord : répartition par filière" loading="lazy" style="max-width:100%;height:auto"></p>
+<p><img src="/images/nosql/atelier6-dashboard-age.png" alt="Tableau de bord : âge moyen par ville" loading="lazy" style="max-width:100%;height:auto"></p>
+<p><strong>Lecture :</strong> Tanger fournit le plus de stagiaires, <em>Dev Web</em> est la filière la plus populaire, et l'âge moyen varie peu d'une ville à l'autre (de 21,6 à 24,4 ans).</p>
+<h2 id="challenge-final">Challenge final : CRUD complet, recherche avancée, exports et graphiques</h2>
+<p>L'application est découpée en trois couches : <code>stagiaires_repo.py</code> (accès aux données et validation), <code>exports.py</code> (Excel et PDF) et <code>challenge_app.py</code> (interface à deux onglets).</p>
+<table>
+<thead>
+<tr><th>Fonctionnalité</th><th>Réalisation</th></tr>
+</thead>
+<tbody>
+<tr><td>Create</td><td>Validation (nom et email obligatoires, format email, âge entier 15-65) + <strong>index unique</strong> sur l'email : un doublon est refusé</td></tr>
+<tr><td>Read</td><td>Liste triable (clic sur un en-tête), sélection d'une ligne = chargement de la fiche</td></tr>
+<tr><td>Update</td><td><code>update_one</code> + <code>$set</code> sur le stagiaire sélectionné (identifié par son <code>_id</code>)</td></tr>
+<tr><td>Delete</td><td><code>delete_one</code> après une boîte de confirmation</td></tr>
+<tr><td>Recherche avancée</td><td>Texte (nom ou email, insensible à la casse, <code>re.escape</code>), ville, filière, tranche d'âge : combinés avec <code>$and</code></td></tr>
+<tr><td>Export Excel</td><td>pandas + openpyxl : feuille des stagiaires + statistiques par ville et par filière</td></tr>
+<tr><td>Export PDF</td><td>Matplotlib <code>PdfPages</code> : tableau paginé A4 + page de graphiques (aucune dépendance en plus)</td></tr>
+<tr><td>Graphiques en plus</td><td>Tranches d'âge (<code>$bucket</code>) et filières par ville (barres empilées), filtrés par la recherche</td></tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>    @staticmethod</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    def construire_filtre(texte="", ville="", filiere="", age_min=None, age_max=None):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        conditions = []</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        if texte:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            motif = {"$regex": re.escape(texte), "$options": "i"}</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            conditions.append({"$or": [{"nom": motif}, {"email": motif}]})</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        if ville and ville != "(Toutes)":</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            conditions.append({"ville": ville})</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        if filiere and filiere != "(Toutes)":</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            conditions.append({"filiere": filiere})</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        age = {}</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        if age_min not in (None, ""):</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            age["$gte"] = int(age_min)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        if age_max not in (None, ""):</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>            age["$lte"] = int(age_max)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        if age:</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>            conditions.append({"age": age})</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>        return {"$and": conditions} if conditions else {}</span></code></pre></div>
+<p><img src="/images/nosql/challenge-liste.png" alt="Challenge : liste complète" loading="lazy" style="max-width:100%;height:auto"></p>
+<p>Recherche avancée : Tanger, de 20 à 25 ans (10 résultats), puis sélection d'une ligne qui remplit la fiche pour la modifier ou la supprimer.</p>
+<p><img src="/images/nosql/challenge-selection.png" alt="Challenge : recherche avancée et sélection" loading="lazy" style="max-width:100%;height:auto"></p>
+<p><img src="/images/nosql/challenge-graphique-filieres-ville.png" alt="Challenge : filières par ville" loading="lazy" style="max-width:100%;height:auto"></p>
+<p><img src="/images/nosql/challenge-graphique-tranches.png" alt="Challenge : tranches d&#x27;âge avec $bucket" loading="lazy" style="max-width:100%;height:auto"></p>
+<h3>Tests de toutes les fonctionnalités</h3>
+<p><code>python test_crud.py</code> exécute chaque opération sur la base et affiche le résultat :</p>
+<pre class="text"><code>1. Connexion OK - collections : ['stagiaires']
+   Stagiaires au depart : 40
+2. CREATE  -&gt; insere, _id = 6b186e9013ed582984760a92 | email normalise : ali.elhabib@test.com
+   refuse : Cet email existe déjà : ali.elhabib@test.com
+   refuse : Email invalide : pas-un-email
+   refuse : L'âge doit être un nombre entier.
+   refuse : Nom et email sont obligatoires.
+3. READ    -&gt; {'nom': 'Ali El Habib', 'email': 'ali.elhabib@test.com', 'age': 19, 'ville': 'Tanger', 'filiere': 'Dev Web'}
+4. UPDATE  -&gt; modifies : 1
+   apres   -&gt; {'nom': 'Ali El Habib', 'email': 'ali.elhabib@test.com', 'age': 20, 'ville': 'Tétouan', 'filiere': 'Data / IA'}
+5. RECHERCHE avancee
+   texte 'ali' (nom ou email) : 1 -&gt; Ali El Habib
+   filtre MongoDB genere : {'$and': [{'ville': 'Tanger'}, {'filiere': 'Dev Web'}, {'age': {'$gte': 20, '$lte': 25}}]}
+   - Ayoub Idrissi      20 ans  Tanger   Dev Web
+   - Ayoub Alami        21 ans  Tanger   Dev Web
+   - Hiba Fassi         22 ans  Tanger   Dev Web
+   - Hamza Tazi         24 ans  Tanger   Dev Web
+   - Youssef Fassi      25 ans  Tanger   Dev Web
+6. STATISTIQUES
+   par ville   : [('Tanger', 17), ('Larache', 7), ('Tétouan', 7), ('Casablanca', 5), ('Rabat', 5)]
+   par filiere : [('Dev Web', 16), ('Data / IA', 9), ('Infrastructure', 9), ('Dev Mobile', 5), ('Cybersécurité', 2)]
+   age moyen   : [('Casablanca', 21.6), ('Tétouan', 22.3), ('Tanger', 23.0), ('Larache', 24.3), ('Rabat', 24.4)]
+   tranches    : [(15, 11), (20, 9), (23, 9), (26, 10), (30, 2)]
+7. EXPORT Excel : 41 lignes -&gt; stagiaires.xlsx
+   EXPORT PDF   : 41 lignes -&gt; stagiaires.pdf
+8. DELETE  -&gt; supprimes : 1 | existe encore : False
+   Stagiaires a la fin : 40</code></pre>
+<p>Fichiers produits par les exports : <a href="/files/nosql/atelier6/export-stagiaires.xlsx">export-stagiaires.xlsx</a> · <a href="/files/nosql/atelier6/export-stagiaires.pdf">export-stagiaires.pdf</a>.</p>
+<h2 id="resume">Résumé</h2>
+<ul>
+<li>MongoDB Atlas utilisé à distance, en comprenant le risque de <code>0.0.0.0/0</code>.</li>
+<li>Application graphique Tkinter : liste, ajout, filtre par ville (<code>distinct</code> + agrégation).</li>
+<li>Tableau de bord : agrégations <code>$group</code>, <code>$avg</code>, <code>$bucket</code> affichées avec Matplotlib.</li>
+<li>Projet propre : configuration séparée et ignorée par Git, <code>requirements.txt</code>, couches séparées et script de tests.</li>
+</ul>

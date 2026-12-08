@@ -128,4 +128,34 @@ return [
         'description' => "Collection technologies : recherches avec \$in, \$nin, \$all, \$elemMatch et \$size, mises à jour de tableaux avec \$push, \$addToSet, \$pull et l'opérateur positionnel \$, upsert et mini-projet de synthèse (62 questions).",
         'tags'        => ['MongoDB', 'Arrays', '$elemMatch', '$addToSet', '$pull', 'Upsert'],
     ],
+    'm203-atelier-8-eff-formactive' => [
+        'titre'       => 'Atelier 8 - Examen de fin de formation SQL : FORMACTIVE',
+        'description' => "Dossier 1 (10 pts) sur les instances pédagogiques : fonction du taux de réunions validées, procédure avec paramètre OUT qui compte les absences non justifiées et trigger qui bloque une absence en double avec un message explicite.",
+        'tags'        => ['MySQL', 'EFF', 'Fonctions', 'Procédures', 'Triggers', 'SIGNAL'],
+    ],
+    'nosql-atelier-4-agregations' => [
+        'titre'       => 'Atelier 4 MongoDB - Requêtes avancées et agrégations',
+        'description' => "Base vente_db (clients, produits, commandes) : 19 questions avec find, sort, skip, limit, \$elemMatch, puis pipelines \$match, \$unwind, \$group, \$project, \$sort et \$lookup, et mini tableau de bord des ventes enregistré dans une vue.",
+        'tags'        => ['MongoDB', 'aggregate', '$group', '$unwind', '$lookup', 'createView'],
+    ],
+    'nosql-atelier-5-index-vues-utilisateurs' => [
+        'titre'       => 'Atelier 5 MongoDB - Index textuel, vues, utilisateurs et import / export',
+        'description' => "Recherche plein texte avec score de pertinence, vues produits_disponibles et produits_cher, comptes read / readWrite testés sur un serveur avec authentification, puis mongoexport / mongoimport en JSON et CSV.",
+        'tags'        => ['MongoDB', 'Index textuel', 'Vues', 'Rôles', 'mongoexport', 'mongoimport'],
+    ],
+    'nosql-atelier-6-python-tkinter' => [
+        'titre'       => 'Atelier 6 MongoDB - Application Python Tkinter et tableau de bord',
+        'description' => "Back-office des stagiaires en Tkinter connecté à MongoDB (liste, ajout, filtre par ville), tableau de bord Matplotlib, puis challenge final : CRUD complet, recherche avancée, export Excel / PDF et graphiques supplémentaires.",
+        'tags'        => ['Python', 'Tkinter', 'pymongo', 'Matplotlib', 'pandas', 'MongoDB Atlas'],
+    ],
+    'nosql-atelier-7-eff' => [
+        'titre'       => 'Atelier 7 MongoDB - EFF : gestion des données NoSQL',
+        'description' => "Sujet d'EFF : requêtes sur la collection salaries (tri, comptage, suppression, regroupement) et sur 2 000 terrains avec notaire imbriqué (\$group, \$max, \$sample pour 1 %, updateMany avec \$unset).",
+        'tags'        => ['MongoDB', 'EFF', 'aggregate', '$sample', '$unset', 'Documents imbriqués'],
+    ],
+    'nosql-sprint-quickannonces' => [
+        'titre'       => 'Sprint 5 - QuickAnnonces : MongoDB Atlas et analyse Python',
+        'description' => "Chaque annonce validée par l'administrateur passe de MySQL à MongoDB (PHP, upsert sans doublon), puis un script Python (pymongo, pandas, matplotlib) calcule les statistiques par ville et produit un rapport CSV et un graphique.",
+        'tags'        => ['PHP', 'MongoDB', 'MySQL', 'Python', 'pandas', 'Matplotlib'],
+    ],
 ];

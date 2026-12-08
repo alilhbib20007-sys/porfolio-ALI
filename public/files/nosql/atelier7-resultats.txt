@@ -1,0 +1,92 @@
+Résultats mongosh (MongoDB 8.0) - base DBFoncier
+
+// db.salaries.drop();
+
+
+// db.salaries.insertMany([
+{
+  acknowledged: true,
+  insertedIds: { '0': 's1', '1': 's2', '2': 's3', '3': 's4', '4': 's5', '5': 's6', '6': 's7', '7': 's8' }
+}
+
+// db.salaries.find({}, { nomsal: 1, prenomsal: 1, fonction: 1 }).sort({ nomsal: 1 })
+{ _id: 's1', nomsal: 'Alami', prenomsal: 'Sara', fonction: 'Technicien' }
+{ _id: 's2', nomsal: 'Bennani', prenomsal: 'Omar', fonction: 'Ingénieur' }
+{ _id: 's8', nomsal: 'Berrada', prenomsal: 'Mehdi', fonction: 'Directeur' }
+{ _id: 's3', nomsal: 'Chraibi', prenomsal: 'Hind', fonction: 'Comptable' }
+{ _id: 's6', nomsal: 'El Amrani', prenomsal: 'Karim', fonction: 'Comptable' }
+{ _id: 's5', nomsal: 'Fassi', prenomsal: 'Nadia', fonction: 'Technicien' }
+{ _id: 's7', nomsal: 'Ghazi', prenomsal: 'Leila', fonction: 'Ingénieur' }
+{ _id: 's4', nomsal: 'Idrissi', prenomsal: 'Yassine', fonction: 'Technicien' }
+
+// db.salaries.countDocuments({ fonction: "Technicien" })
+3
+
+// db.salaries.deleteOne({ _id: "s3" })
+{ acknowledged: true, deletedCount: 1 }
+
+// verification s3
+null
+
+// db.salaries.aggregate([
+{ _id: 'Technicien', nb_salaries: 3 }
+{ _id: 'Ingénieur', nb_salaries: 2 }
+{ _id: 'Comptable', nb_salaries: 1 }
+{ _id: 'Directeur', nb_salaries: 1 }
+
+// db.terrains.drop();
+
+
+// generation
+Terrains insérés : 2000
+
+// db.terrains.findOne({ numT: "T1" })
+{
+  _id: ObjectId('6b186df0396d287512cebea4'),
+  numT: 'T1',
+  type: 'lotissement',
+  prix: 1490534,
+  titre_foncier: 'TF-10001',
+  cin: 'P7',
+  adresse: 'Lot 1, Tanger',
+  superficie: 317,
+  notaire: { NumN: 'N4', nom: 'Squalli', prenom: 'Imane', adresse: '20 boulevard Pasteur, Tanger', tel: '0539100004' }
+}
+
+// db.terrains.aggregate([
+{ _id: 'N3', nom: 'Alaoui', prenom: 'Rachid', adresse: '3 rue Oued Fès, Agdal, Rabat' }
+{ _id: 'N5', nom: 'Bennis', prenom: 'Hamza', adresse: '8 avenue Fal Ould Oumeir, Rabat' }
+{ _id: 'N1', nom: 'Tazi', prenom: 'Ahmed', adresse: '12 avenue Mohammed V, Rabat' }
+
+// db.terrains.distinct("notaire.nom", { "notaire.adresse": /Rabat/i })
+'Alaoui'
+'Bennis'
+'Tazi'
+
+// db.terrains.aggregate([
+{ _id: 'agricole', nombre_terrains: 1060 }
+{ _id: 'lotissement', nombre_terrains: 940 }
+
+// db.terrains.aggregate([
+{ _id: 'agricole', prix_max: 9744035 }
+
+// db.terrains.find({ type: "agricole" }, { _id: 0, numT: 1, prix: 1 }).sort({ prix: -1 }).limit(1)
+{ numT: 'T1281', prix: 9744035 }
+
+// const filtre = { type: "agricole", cin: { $in: ["P1", "P4"] } };
+Terrains concernés : 238 -> 1 % = 3 terrain(s)
+{ numT: 'T765', type: 'agricole', prix: 1088963, cin: 'P4', superficie: 18457 }
+{ numT: 'T789', type: 'agricole', prix: 5543406, cin: 'P1', superficie: 27997 }
+{ numT: 'T1639', type: 'agricole', prix: 7035680, cin: 'P1', superficie: 43973 }
+
+// avant 9
+444
+
+// db.terrains.updateMany(
+{ acknowledged: true, insertedId: null, matchedCount: 444, modifiedCount: 444, upsertedCount: 0 }
+
+// db.terrains.findOne({ "notaire.NumN": "N2" }, { _id: 0, numT: 1, notaire: 1 })
+{ numT: 'T20', notaire: { NumN: 'N2', nom: 'Kettani', prenom: 'Salma' } }
+
+// verification 9
+0

@@ -1,0 +1,339 @@
+<blockquote>
+<p><strong>Exécuté avec mongosh 2.5.8 sur MongoDB 8.0 (serveur de test local)</strong>, base <code>vente_db</code>. Chaque requête ci-dessous est suivie de son vrai résultat. Fichiers : <a href="/files/nosql/atelier4.js">script mongosh complet</a> · <a href="/files/nosql/atelier4-resultats.txt">résultats bruts</a>.</p>
+</blockquote>
+<p><strong>Contexte :</strong> une entreprise de vente en ligne veut analyser ses ventes : par client, produits les plus vendus, chiffre d'affaires, commandes par statut et clients fidèles. Trois collections : <code>clients</code>, <code>produits</code> et <code>commandes</code> (chaque commande contient un tableau <code>produits</code>).</p>
+<h2 id="partie-1-preparation">Partie 1 : préparation des données</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>db.clients.insertMany([</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  { _id: 1, nom: "Dupont",  ville: "Rabat",      email: "dupont@gmail.com" },</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  { _id: 2, nom: "Martin",  ville: "Casablanca", email: "martin@gmail.com" },</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  { _id: 3, nom: "Durand",  ville: "Rabat",      email: "durand@gmail.com" },</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  { _id: 4, nom: "Bernard", ville: "Marrakech",  email: "bernard@gmail.com" },</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  { _id: 5, nom: "Ali",     ville: "Casablanca", email: "ali@gmail.com" }</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{
+  acknowledged: true,
+  insertedIds: { '0': 1, '1': 2, '2': 3, '3': 4, '4': 5 },
+  help: [Function (anonymous)] Help
+}</code></pre>
+<div class="sourceCode" id="cb2"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>db.produits.insertMany([</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  { _id: 101, nom: "Laptop",     categorie: "Informatique", prix: 8500, stock: 15 },</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  { _id: 102, nom: "Souris",     categorie: "Accessoires",  prix: 250,  stock: 50 },</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  { _id: 103, nom: "Clavier",    categorie: "Accessoires",  prix: 450,  stock: 30 },</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  { _id: 104, nom: "Smartphone", categorie: "Téléphonie",   prix: 6000, stock: 10 },</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  { _id: 105, nom: "Écran",      categorie: "Informatique", prix: 2200, stock: 8 }</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{
+  acknowledged: true,
+  insertedIds: { '0': 101, '1': 102, '2': 103, '3': 104, '4': 105 },
+  help: [Function (anonymous)] Help
+}</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>db.commandes.insertMany([</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  { _id: 1001, client_id: 1, date: ISODate("2026-11-10"), statut: "Livrée",</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    produits: [ { produit_id: 101, nom: "Laptop", prix: 8500, quantite: 1 },</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                { produit_id: 102, nom: "Souris", prix: 250,  quantite: 2 } ] },</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  { _id: 1002, client_id: 2, date: ISODate("2026-11-12"), statut: "En cours",</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    produits: [ { produit_id: 104, nom: "Smartphone", prix: 6000, quantite: 1 },</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>                { produit_id: 103, nom: "Clavier",    prix: 450,  quantite: 1 } ] },</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  { _id: 1003, client_id: 1, date: ISODate("2026-11-15"), statut: "Livrée",</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    produits: [ { produit_id: 105, nom: "Écran", prix: 2200, quantite: 2 } ] },</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  { _id: 1004, client_id: 3, date: ISODate("2026-11-18"), statut: "Annulée",</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    produits: [ { produit_id: 101, nom: "Laptop", prix: 8500, quantite: 1 } ] },</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  { _id: 1005, client_id: 4, date: ISODate("2026-11-20"), statut: "Livrée",</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    produits: [ { produit_id: 102, nom: "Souris",  prix: 250, quantite: 3 },</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>                { produit_id: 103, nom: "Clavier", prix: 450, quantite: 2 } ] },</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  { _id: 1006, client_id: 5, date: ISODate("2026-11-22"), statut: "En cours",</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    produits: [ { produit_id: 104, nom: "Smartphone", prix: 6000, quantite: 2 } ] }</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{
+  acknowledged: true,
+  insertedIds: { '0': 1001, '1': 1002, '2': 1003, '3': 1004, '4': 1005, '5': 1006 },
+  help: [Function (anonymous)] Help
+}</code></pre>
+<h2 id="partie-2-find">Partie 2 : requêtes avancées avec find()</h2>
+<p><strong>Q1.</strong> Commandes livrées (on n'affiche que le numéro, le client et la date pour rester lisible).</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({ statut: "Livrée" }, { client_id: 1, date: 1, statut: 1 })</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, client_id: 1, date: ISODate('2026-11-10T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1003, client_id: 1, date: ISODate('2026-11-15T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1005, client_id: 4, date: ISODate('2026-11-20T00:00:00.000Z'), statut: 'Livrée' }</code></pre>
+<p><strong>Q2.</strong> Commandes dont le montant total dépasse 5 000 DH. Le montant n'est pas stocké : on le calcule dans <code>$expr</code> avec <code>$map</code> (prix × quantité pour chaque produit) puis <code>$sum</code>.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  { $expr: { $gt: [</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>      { $sum: { $map: { input: "$produits", as: "p",</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                        in: { $multiply: ["$$p.prix", "$$p.quantite"] } } } },</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>      5000 ] } },</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  { client_id: 1, statut: 1 }</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, client_id: 1, statut: 'Livrée' }
+{ _id: 1002, client_id: 2, statut: 'En cours' }
+{ _id: 1004, client_id: 3, statut: 'Annulée' }
+{ _id: 1006, client_id: 5, statut: 'En cours' }</code></pre>
+<p><strong>Q3.</strong> Commandes du client numéro 1.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({ client_id: 1 }, { date: 1, statut: 1 })</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, date: ISODate('2026-11-10T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1003, date: ISODate('2026-11-15T00:00:00.000Z'), statut: 'Livrée' }</code></pre>
+<p><strong>Q4.</strong> Commandes contenant au moins un produit à plus de 2 000 DH (la notation pointée cherche dans tout le tableau).</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({ "produits.prix": { $gt: 2000 } }, { "produits.nom": 1, "produits.prix": 1 })</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, produits: [ { nom: 'Laptop', prix: 8500 }, { nom: 'Souris', prix: 250 } ] }
+{ _id: 1002, produits: [ { nom: 'Smartphone', prix: 6000 }, { nom: 'Clavier', prix: 450 } ] }
+{ _id: 1003, produits: [ { nom: 'Écran', prix: 2200 } ] }
+{ _id: 1004, produits: [ { nom: 'Laptop', prix: 8500 } ] }
+{ _id: 1006, produits: [ { nom: 'Smartphone', prix: 6000 } ] }</code></pre>
+<p><strong>Q5.</strong> Les commandes les plus récentes en premier.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({}, { date: 1, statut: 1 }).sort({ date: -1 })</span></code></pre></div>
+<pre class="text"><code>{ _id: 1006, date: ISODate('2026-11-22T00:00:00.000Z'), statut: 'En cours' }
+{ _id: 1005, date: ISODate('2026-11-20T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1004, date: ISODate('2026-11-18T00:00:00.000Z'), statut: 'Annulée' }
+{ _id: 1003, date: ISODate('2026-11-15T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1002, date: ISODate('2026-11-12T00:00:00.000Z'), statut: 'En cours' }
+{ _id: 1001, date: ISODate('2026-11-10T00:00:00.000Z'), statut: 'Livrée' }</code></pre>
+<p><strong>Q6.</strong> Les 3 premières commandes (triées par numéro pour un résultat stable).</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({}, { date: 1 }).sort({ _id: 1 }).limit(3)</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, date: ISODate('2026-11-10T00:00:00.000Z') }
+{ _id: 1002, date: ISODate('2026-11-12T00:00:00.000Z') }
+{ _id: 1003, date: ISODate('2026-11-15T00:00:00.000Z') }</code></pre>
+<p><strong>Q7.</strong> Les commandes à partir de la quatrième : on saute les 3 premières.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({}, { date: 1 }).sort({ _id: 1 }).skip(3)</span></code></pre></div>
+<pre class="text"><code>{ _id: 1004, date: ISODate('2026-11-18T00:00:00.000Z') }
+{ _id: 1005, date: ISODate('2026-11-20T00:00:00.000Z') }
+{ _id: 1006, date: ISODate('2026-11-22T00:00:00.000Z') }</code></pre>
+<h2 id="partie-3-tableaux">Partie 3 : manipulation des tableaux</h2>
+<p><strong>Q8.</strong> Commandes contenant un Laptop.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({ "produits.nom": "Laptop" }, { statut: 1, "produits.nom": 1 })</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, statut: 'Livrée', produits: [ { nom: 'Laptop' }, { nom: 'Souris' } ] }
+{ _id: 1004, statut: 'Annulée', produits: [ { nom: 'Laptop' } ] }</code></pre>
+<p><strong>Q9.</strong> Commandes contenant au moins deux produits : le deuxième élément (<code>produits.1</code>) doit exister.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find({ "produits.1": { $exists: true } }, { "produits.nom": 1 })</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, produits: [ { nom: 'Laptop' }, { nom: 'Souris' } ] }
+{ _id: 1002, produits: [ { nom: 'Smartphone' }, { nom: 'Clavier' } ] }
+{ _id: 1005, produits: [ { nom: 'Souris' }, { nom: 'Clavier' } ] }</code></pre>
+<p>Équivalent avec la taille du tableau : <code>{ $expr: { $gte: [ { $size: "$produits" }, 2 ] } }</code>.</p>
+<p><strong>Q10.</strong> Prix &gt; 2 000 DH <strong>et</strong> quantité &gt; 1 dans le <strong>même</strong> élément : <code>$elemMatch</code> est obligatoire (sinon les deux conditions pourraient être vraies sur deux produits différents).</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>db.commandes.find(</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  { produits: { $elemMatch: { prix: { $gt: 2000 }, quantite: { $gt: 1 } } } },</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  { produits: 1 }</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{ _id: 1003, produits: [ { produit_id: 105, nom: 'Écran', prix: 2200, quantite: 2 } ] }
+{ _id: 1006, produits: [ { produit_id: 104, nom: 'Smartphone', prix: 6000, quantite: 2 } ] }</code></pre>
+<h2 id="partie-4-agregation">Partie 4 : introduction à l'agrégation</h2>
+<p><strong>Q11.</strong> <code>$match</code> filtre les documents (comme <code>WHERE</code> en SQL).</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  { $match: { statut: "Livrée" } },</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  { $project: { client_id: 1, date: 1 } }</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, client_id: 1, date: ISODate('2026-11-10T00:00:00.000Z') }
+{ _id: 1003, client_id: 1, date: ISODate('2026-11-15T00:00:00.000Z') }
+{ _id: 1005, client_id: 4, date: ISODate('2026-11-20T00:00:00.000Z') }</code></pre>
+<p><strong>Q12.</strong> <code>$unwind</code> crée un document par produit : la commande 1001 (2 produits) devient 2 documents, on obtient 9 lignes pour 6 commandes.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$produits" },</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  { $project: { client_id: 1, produit: "$produits.nom", quantite: "$produits.quantite" } }</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, client_id: 1, produit: 'Laptop', quantite: 1 }
+{ _id: 1001, client_id: 1, produit: 'Souris', quantite: 2 }
+{ _id: 1002, client_id: 2, produit: 'Smartphone', quantite: 1 }
+{ _id: 1002, client_id: 2, produit: 'Clavier', quantite: 1 }
+{ _id: 1003, client_id: 1, produit: 'Écran', quantite: 2 }
+{ _id: 1004, client_id: 3, produit: 'Laptop', quantite: 1 }
+{ _id: 1005, client_id: 4, produit: 'Souris', quantite: 3 }
+{ _id: 1005, client_id: 4, produit: 'Clavier', quantite: 2 }
+{ _id: 1006, client_id: 5, produit: 'Smartphone', quantite: 2 }</code></pre>
+<h2 id="partie-5-regroupement">Partie 5 : regroupement et calculs</h2>
+<p><strong>Q13.</strong> Nombre de commandes par client (résultat attendu : client 1 = 2, les autres = 1).</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$client_id", nb_commandes: { $sum: 1 } } },</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  { $sort: { _id: 1 } }</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 1, nb_commandes: 2 }
+{ _id: 2, nb_commandes: 1 }
+{ _id: 3, nb_commandes: 1 }
+{ _id: 4, nb_commandes: 1 }
+{ _id: 5, nb_commandes: 1 }</code></pre>
+<p><strong>Q14.</strong> Nombre de commandes par statut.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$statut", nb_commandes: { $sum: 1 } } },</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  { $sort: { nb_commandes: -1 } }</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Livrée', nb_commandes: 3 }
+{ _id: 'En cours', nb_commandes: 2 }
+{ _id: 'Annulée', nb_commandes: 1 }</code></pre>
+<p><strong>Q15.</strong> Montant total de chaque commande : montant = prix × quantité, puis somme par commande.</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$produits" },</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$_id",</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>              montant_total: { $sum: { $multiply: ["$produits.prix", "$produits.quantite"] } } } },</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  { $sort: { _id: 1 } }</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, montant_total: 9000 }
+{ _id: 1002, montant_total: 6450 }
+{ _id: 1003, montant_total: 4400 }
+{ _id: 1004, montant_total: 8500 }
+{ _id: 1005, montant_total: 1650 }
+{ _id: 1006, montant_total: 12000 }</code></pre>
+<p><strong>Q16.</strong> Chiffre d'affaires et quantité vendue par produit. Une commande <em>annulée</em> n'est pas une vente : on l'exclut avec <code>$match</code>.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  { $match: { statut: { $ne: "Annulée" } } },</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$produits" },</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$produits.nom",</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>              chiffre_affaires: { $sum: { $multiply: ["$produits.prix", "$produits.quantite"] } },</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>              quantite_vendue:  { $sum: "$produits.quantite" } } },</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  { $sort: { chiffre_affaires: -1 } }</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Smartphone', chiffre_affaires: 18000, quantite_vendue: 3 }
+{ _id: 'Laptop', chiffre_affaires: 8500, quantite_vendue: 1 }
+{ _id: 'Écran', chiffre_affaires: 4400, quantite_vendue: 2 }
+{ _id: 'Clavier', chiffre_affaires: 1350, quantite_vendue: 3 }
+{ _id: 'Souris', chiffre_affaires: 1250, quantite_vendue: 5 }</code></pre>
+<h2 id="partie-6-agregations-avancees">Partie 6 : agrégations avancées</h2>
+<p><strong>Q17.</strong> <code>$project</code> : client, statut et nombre de produits (<code>$size</code>).</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, commande: "$_id", client_id: 1, statut: 1,</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                nb_produits: { $size: "$produits" } } }</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ client_id: 1, statut: 'Livrée', commande: 1001, nb_produits: 2 }
+{ client_id: 2, statut: 'En cours', commande: 1002, nb_produits: 2 }
+{ client_id: 1, statut: 'Livrée', commande: 1003, nb_produits: 1 }
+{ client_id: 3, statut: 'Annulée', commande: 1004, nb_produits: 1 }
+{ client_id: 4, statut: 'Livrée', commande: 1005, nb_produits: 2 }
+{ client_id: 5, statut: 'En cours', commande: 1006, nb_produits: 1 }</code></pre>
+<p><strong>Q18.</strong> <code>$sort</code> : classer les commandes de la plus chère à la moins chère.</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  { $project: { statut: 1,</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>                montant: { $sum: { $map: { input: "$produits", as: "p",</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>                                           in: { $multiply: ["$$p.prix", "$$p.quantite"] } } } } } },</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  { $sort: { montant: -1 } }</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 1006, statut: 'En cours', montant: 12000 }
+{ _id: 1001, statut: 'Livrée', montant: 9000 }
+{ _id: 1004, statut: 'Annulée', montant: 8500 }
+{ _id: 1002, statut: 'En cours', montant: 6450 }
+{ _id: 1003, statut: 'Livrée', montant: 4400 }
+{ _id: 1005, statut: 'Livrée', montant: 1650 }</code></pre>
+<p><strong>Q19.</strong> <code>$lookup</code> : chaque commande avec les informations du client (<code>from</code> = clients, <code>localField</code> = client_id, <code>foreignField</code> = _id).</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  { $lookup: { from: "clients", localField: "client_id", foreignField: "_id", as: "client" } },</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$client" },</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 1, statut: 1, "client.nom": 1, "client.ville": 1, "client.email": 1 } }</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 1001, statut: 'Livrée', client: { nom: 'Dupont', ville: 'Rabat', email: 'dupont@gmail.com' } }
+{ _id: 1002, statut: 'En cours', client: { nom: 'Martin', ville: 'Casablanca', email: 'martin@gmail.com' } }
+{ _id: 1003, statut: 'Livrée', client: { nom: 'Dupont', ville: 'Rabat', email: 'dupont@gmail.com' } }
+{ _id: 1004, statut: 'Annulée', client: { nom: 'Durand', ville: 'Rabat', email: 'durand@gmail.com' } }
+{ _id: 1005, statut: 'Livrée', client: { nom: 'Bernard', ville: 'Marrakech', email: 'bernard@gmail.com' } }
+{ _id: 1006, statut: 'En cours', client: { nom: 'Ali', ville: 'Casablanca', email: 'ali@gmail.com' } }</code></pre>
+<h2 id="partie-7-mini-projet">Partie 7 : mini-projet, tableau de bord des ventes</h2>
+<p><strong>Tâche 1.</strong> Nombre de commandes livrées.</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>db.commandes.countDocuments({ statut: "Livrée" })</span></code></pre></div>
+<pre class="text"><code>3</code></pre>
+<p><strong>Tâche 2.</strong> Chiffre d'affaires total des commandes livrées (9 000 + 4 400 + 1 650).</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  { $match: { statut: "Livrée" } },</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$produits" },</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: null, ca_livre: { $sum: { $multiply: ["$produits.prix", "$produits.quantite"] } } } },</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, ca_livre: 1 } }</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ ca_livre: 15050 }</code></pre>
+<p><strong>Tâche 3.</strong> Chiffre d'affaires par ville (hors commandes annulées), via une jointure avec <code>clients</code>.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  { $match: { statut: { $ne: "Annulée" } } },</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  { $lookup: { from: "clients", localField: "client_id", foreignField: "_id", as: "client" } },</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$client" },</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$produits" },</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$client.ville",</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>              chiffre_affaires: { $sum: { $multiply: ["$produits.prix", "$produits.quantite"] } } } },</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>  { $sort: { chiffre_affaires: -1 } }</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Casablanca', chiffre_affaires: 18450 }
+{ _id: 'Rabat', chiffre_affaires: 13400 }
+{ _id: 'Marrakech', chiffre_affaires: 1650 }</code></pre>
+<p><strong>Tâche 4.</strong> Les 3 produits les plus vendus (en quantité, hors commandes annulées).</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  { $match: { statut: { $ne: "Annulée" } } },</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$produits" },</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$produits.nom", quantite_vendue: { $sum: "$produits.quantite" } } },</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  { $sort: { quantite_vendue: -1, _id: 1 } },</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  { $limit: 3 }</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Souris', quantite_vendue: 5 }
+{ _id: 'Clavier', quantite_vendue: 3 }
+{ _id: 'Smartphone', quantite_vendue: 3 }</code></pre>
+<p><strong>Tâche 5.</strong> Clients ayant passé au moins 2 commandes.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$client_id", nb_commandes: { $sum: 1 } } },</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  { $match: { nb_commandes: { $gte: 2 } } },</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  { $lookup: { from: "clients", localField: "_id", foreignField: "_id", as: "client" } },</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, client_id: "$_id", nom: { $first: "$client.nom" }, nb_commandes: 1 } }</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ nb_commandes: 2, client_id: 1, nom: 'Dupont' }</code></pre>
+<p><strong>Tâche 6.</strong> Chaque commande avec numéro, date, statut, nom du client, ville et montant total.</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>db.commandes.aggregate([</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  { $lookup: { from: "clients", localField: "client_id", foreignField: "_id", as: "client" } },</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$client" },</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  { $project: {</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>      _id: 0,</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>      numero: "$_id",</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>      date: { $dateToString: { format: "%Y-%m-%d", date: "$date" } },</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>      statut: 1,</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>      client: "$client.nom",</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>      ville: "$client.ville",</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>      montant_total: { $sum: { $map: { input: "$produits", as: "p",</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>                                       in: { $multiply: ["$$p.prix", "$$p.quantite"] } } } }</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>  } },</span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>  { $sort: { numero: 1 } }</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ statut: 'Livrée', numero: 1001, date: '2026-11-10', client: 'Dupont', ville: 'Rabat', montant_total: 9000 }
+{
+  statut: 'En cours',
+  numero: 1002,
+  date: '2026-11-12',
+  client: 'Martin',
+  ville: 'Casablanca',
+  montant_total: 6450
+}
+{ statut: 'Livrée', numero: 1003, date: '2026-11-15', client: 'Dupont', ville: 'Rabat', montant_total: 4400 }
+{ statut: 'Annulée', numero: 1004, date: '2026-11-18', client: 'Durand', ville: 'Rabat', montant_total: 8500 }
+{
+  statut: 'Livrée',
+  numero: 1005,
+  date: '2026-11-20',
+  client: 'Bernard',
+  ville: 'Marrakech',
+  montant_total: 1650
+}
+{
+  statut: 'En cours',
+  numero: 1006,
+  date: '2026-11-22',
+  client: 'Ali',
+  ville: 'Casablanca',
+  montant_total: 12000
+}</code></pre>
+<p><strong>Bonus (synthèse : <code>createView()</code>).</strong> On enregistre le pipeline de la tâche 6 dans une vue <code>tableau_ventes</code>, interrogeable comme une collection.</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>db.createView("tableau_ventes", "commandes", [</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  { $lookup: { from: "clients", localField: "client_id", foreignField: "_id", as: "client" } },</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  { $unwind: "$client" },</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, numero: "$_id", statut: 1, client: "$client.nom", ville: "$client.ville",</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>                montant_total: { $sum: { $map: { input: "$produits", as: "p",</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>                                                 in: { $multiply: ["$$p.prix", "$$p.quantite"] } } } } } }</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ ok: 1 }</code></pre>
+<div class="sourceCode" id="cb30"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>db.tableau_ventes.find({ montant_total: { $gt: 5000 } }).sort({ montant_total: -1 })</span></code></pre></div>
+<pre class="text"><code>{ statut: 'En cours', numero: 1006, client: 'Ali', ville: 'Casablanca', montant_total: 12000 }
+{ statut: 'Livrée', numero: 1001, client: 'Dupont', ville: 'Rabat', montant_total: 9000 }
+{ statut: 'Annulée', numero: 1004, client: 'Durand', ville: 'Rabat', montant_total: 8500 }
+{ statut: 'En cours', numero: 1002, client: 'Martin', ville: 'Casablanca', montant_total: 6450 }</code></pre>
+<h2 id="synthese">Synthèse</h2>
+<table>
+<thead>
+<tr><th>Notion</th><th>Utilisée dans</th><th>Rôle</th></tr>
+</thead>
+<tbody>
+<tr><td><code>find()</code> + projection</td><td>Q1 à Q10</td><td>Filtrer et choisir les champs</td></tr>
+<tr><td><code>sort()</code> / <code>limit()</code> / <code>skip()</code></td><td>Q5 à Q7</td><td>Trier et paginer</td></tr>
+<tr><td><code>$elemMatch</code></td><td>Q10</td><td>Plusieurs conditions sur le même élément d'un tableau</td></tr>
+<tr><td><code>$match</code> / <code>$unwind</code> / <code>$group</code></td><td>Q11 à Q16</td><td>Filtrer, décomposer, regrouper</td></tr>
+<tr><td><code>$sum</code> / <code>$multiply</code> / <code>$map</code></td><td>Q2, Q15, Q16</td><td>Calculer des montants</td></tr>
+<tr><td><code>$project</code> / <code>$sort</code></td><td>Q17, Q18</td><td>Transformer et classer</td></tr>
+<tr><td><code>$lookup</code></td><td>Q19, tâches 3, 5, 6</td><td>Jointure entre collections</td></tr>
+<tr><td><code>createView()</code></td><td>Bonus</td><td>Enregistrer une agrégation comme une vue</td></tr>
+</tbody>
+</table>

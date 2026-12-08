@@ -1,0 +1,23 @@
+<?php
+// Bouton "Valider" de l'espace administrateur (formulaire POST avec jeton CSRF).
+session_start();
+require_once __DIR__ . '/../includes/validation.php';
+
+if (($_SESSION['role'] ?? '') !== 'admin') {
+    http_response_code(403);
+    exit('Accès réservé à l\'administrateur.');
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
+    http_response_code(400);
+    exit('Requête invalide.');
+}
+
+$id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+try {
+    $res = valider_annonce(db(), (int) $id);
+    $_SESSION['flash'] = 'Annonce n°' . $id . ' validée et ' . $res['mongodb'] . ' dans MongoDB Atlas.';
+} catch (Throwable $e) {
+    error_log($e->getMessage());
+    $_SESSION['flash'] = 'Erreur : la validation de l\'annonce n°' . (int) $id . ' a échoué.';
+}
+header('Location: /admin/annonces.php');

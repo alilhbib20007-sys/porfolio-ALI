@@ -63,8 +63,9 @@ require API_DIR . '/includes/header.php';
                 'CSS'        => 'Design et responsive design.',
                 'JavaScript' => 'Interactions et fonctionnalités web.',
                 'PHP'        => 'Développement côté serveur.',
-                'Python'     => 'Programmation et automatisation.',
-                'SQL'        => 'Gestion des bases de données.',
+                'Python'     => 'Programmation, interfaces Tkinter et analyse de données.',
+                'SQL'        => 'Bases relationnelles MySQL : requêtes, procédures et triggers.',
+                'MongoDB'    => 'Bases NoSQL : documents, agrégations et Atlas.',
                 'Git'        => 'Gestion des versions.',
                 'GitHub'     => 'Partage et hébergement du code.',
             ];

@@ -1,0 +1,6 @@
+{"_id":{"$oid":"6b186da00ded1c09e2cebea4"},"nom":"Laptop Lenovo","categorie":"Informatique","description":"ordinateur portable puissant","prix":7500,"stock":12}
+{"_id":{"$oid":"6b186da00ded1c09e2cebea5"},"nom":"Souris Logitech","categorie":"Accessoires","description":"souris sans fil ergonomique","prix":250,"stock":50}
+{"_id":{"$oid":"6b186da00ded1c09e2cebea6"},"nom":"Clavier mécanique","categorie":"Accessoires","description":"clavier gaming mécanique","prix":650,"stock":20}
+{"_id":{"$oid":"6b186da00ded1c09e2cebea7"},"nom":"Ecran Samsung","categorie":"Informatique","description":"écran haute résolution","prix":1800,"stock":8}
+{"_id":{"$oid":"6b186da00ded1c09e2cebea8"},"nom":"Casque Sony","categorie":"Audio","description":"casque audio bluetooth","prix":900,"stock":15}
+{"_id":{"$oid":"6b186da00ded1c09e2cebea9"},"nom":"Webcam HD","categorie":"Informatique","description":"webcam pour visioconférence","prix":400,"stock":0}

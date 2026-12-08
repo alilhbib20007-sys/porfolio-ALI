@@ -1,0 +1,168 @@
+<blockquote>
+<p><strong>Exécuté avec mongosh 2.5.8 sur MongoDB 8.0 (serveur de test local)</strong>, bases <code>DBSalaries</code> et <code>DBFoncier</code>. Fichiers : <a href="/files/nosql/atelier7.js">script mongosh</a> · <a href="/files/nosql/atelier7-resultats.txt">résultats bruts</a>.</p>
+</blockquote>
+<p><strong>Sujet d'EFF (23 pts) :</strong> deux exercices indépendants. Le sujet suppose que les collections sont déjà remplies : je crée d'abord un jeu de données de test pour pouvoir vérifier chaque requête.</p>
+<h2 id="exercice-1-donnees">Exercice 1 (11 pts) : collection salaries</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>db.salaries.insertMany([</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  { _id: "s1", nomsal: "Alami",    prenomsal: "Sara",    fonction: "Technicien", service: { codeser: "1", nomser: "informatique" } },</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  { _id: "s2", nomsal: "Bennani",  prenomsal: "Omar",    fonction: "Ingénieur",  service: { codeser: "1", nomser: "informatique" } },</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  { _id: "s3", nomsal: "Chraibi",  prenomsal: "Hind",    fonction: "Comptable",  service: { codeser: "2", nomser: "finance" } },</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  { _id: "s4", nomsal: "Idrissi",  prenomsal: "Yassine", fonction: "Technicien", service: { codeser: "3", nomser: "maintenance" } },</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  { _id: "s5", nomsal: "Fassi",    prenomsal: "Nadia",   fonction: "Technicien", service: { codeser: "1", nomser: "informatique" } },</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  { _id: "s6", nomsal: "El Amrani", prenomsal: "Karim",  fonction: "Comptable",  service: { codeser: "2", nomser: "finance" } },</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  { _id: "s7", nomsal: "Ghazi",    prenomsal: "Leila",   fonction: "Ingénieur",  service: { codeser: "3", nomser: "maintenance" } },</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  { _id: "s8", nomsal: "Berrada",  prenomsal: "Mehdi",   fonction: "Directeur",  service: { codeser: "4", nomser: "direction" } }</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{
+  acknowledged: true,
+  insertedIds: { '0': 's1', '1': 's2', '2': 's3', '3': 's4', '4': 's5', '5': 's6', '6': 's7', '7': 's8' }
+}</code></pre>
+<p><strong>1. Salariés triés par ordre croissant des noms (2 pts).</strong></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>db.salaries.find({}, { nomsal: 1, prenomsal: 1, fonction: 1 }).sort({ nomsal: 1 })</span></code></pre></div>
+<pre class="text"><code>{ _id: 's1', nomsal: 'Alami', prenomsal: 'Sara', fonction: 'Technicien' }
+{ _id: 's2', nomsal: 'Bennani', prenomsal: 'Omar', fonction: 'Ingénieur' }
+{ _id: 's8', nomsal: 'Berrada', prenomsal: 'Mehdi', fonction: 'Directeur' }
+{ _id: 's3', nomsal: 'Chraibi', prenomsal: 'Hind', fonction: 'Comptable' }
+{ _id: 's6', nomsal: 'El Amrani', prenomsal: 'Karim', fonction: 'Comptable' }
+{ _id: 's5', nomsal: 'Fassi', prenomsal: 'Nadia', fonction: 'Technicien' }
+{ _id: 's7', nomsal: 'Ghazi', prenomsal: 'Leila', fonction: 'Ingénieur' }
+{ _id: 's4', nomsal: 'Idrissi', prenomsal: 'Yassine', fonction: 'Technicien' }</code></pre>
+<p><strong>2. Nombre de salariés ayant la fonction « Technicien » (2 pts).</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>db.salaries.countDocuments({ fonction: "Technicien" })</span></code></pre></div>
+<pre class="text"><code>3</code></pre>
+<p><strong>3. Supprimer le salarié d'_id « s3 » (2 pts).</strong></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>db.salaries.deleteOne({ _id: "s3" })</span></code></pre></div>
+<pre class="text"><code>{ acknowledged: true, deletedCount: 1 }</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>db.salaries.findOne({ _id: "s3" })</span></code></pre></div>
+<pre class="text"><code>null</code></pre>
+<p><code>null</code> : le salarié s3 n'existe plus.</p>
+<p><strong>4. Nombre de salariés par fonction (2 pts).</strong> Regroupement avec <code>$group</code> et comptage avec <code>$sum: 1</code>.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>db.salaries.aggregate([</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$fonction", nb_salaries: { $sum: 1 } } },</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  { $sort: { nb_salaries: -1, _id: 1 } }</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'Technicien', nb_salaries: 3 }
+{ _id: 'Ingénieur', nb_salaries: 2 }
+{ _id: 'Comptable', nb_salaries: 1 }
+{ _id: 'Directeur', nb_salaries: 1 }</code></pre>
+<h2 id="exercice-2-donnees">Exercice 2 (12 pts) : collection terrains</h2>
+<p>Chaque terrain contient son notaire en <strong>document imbriqué</strong>. Pour tester la question 8 (« 1 % des terrains »), je génère <strong>2 000 terrains</strong> avec 5 notaires et 10 propriétaires (P1 à P10), à partir d'un générateur pseudo-aléatoire à graine fixe (les résultats sont reproductibles).</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>const notaires = [</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  { NumN: "N1", nom: "Tazi",    prenom: "Ahmed",  adresse: "12 avenue Mohammed V, Rabat",  tel: "0537100001" },</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  { NumN: "N2", nom: "Kettani", prenom: "Salma",  adresse: "5 rue Ibn Sina, Casablanca",    tel: "0522100002" },</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  { NumN: "N3", nom: "Alaoui",  prenom: "Rachid", adresse: "3 rue Oued Fès, Agdal, Rabat",  tel: "0537100003" },</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  { NumN: "N4", nom: "Squalli", prenom: "Imane",  adresse: "20 boulevard Pasteur, Tanger",  tel: "0539100004" },</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  { NumN: "N5", nom: "Bennis",  prenom: "Hamza",  adresse: "8 avenue Fal Ould Oumeir, Rabat", tel: "0537100005" }</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>];</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>const villes = ["Rabat", "Salé", "Témara", "Kénitra", "Tanger", "Casablanca"];</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>let graine = 42;</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>const alea = n =&gt; { graine = (graine * 1103515245 + 12345) % 2147483648; return Math.floor(graine / 2147483648 * n); };</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>const terrains = [];</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>for (let i = 1; i &lt;= 2000; i++) {</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  const type = alea(2) === 0 ? "agricole" : "lotissement";</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  const superficie = type === "agricole" ? 2000 + alea(48000) : 120 + alea(380);</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  const prixM2 = type === "agricole" ? 40 + alea(160) : 1500 + alea(3500);</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  terrains.push({</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    numT: "T" + i,</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    type: type,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    prix: superficie * prixM2,</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    titre_foncier: "TF-" + (10000 + i),</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    cin: "P" + (1 + alea(10)),</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    adresse: "Lot " + i + ", " + villes[alea(villes.length)],</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    superficie: superficie,</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    notaire: notaires[alea(notaires.length)]</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>  });</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>db.terrains.insertMany(terrains);</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>print("Terrains insérés : " + db.terrains.countDocuments());</span></code></pre></div>
+<pre class="text"><code>Terrains insérés : 2000</code></pre>
+<p>Exemple de document :</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>db.terrains.findOne({ numT: "T1" })</span></code></pre></div>
+<pre class="text"><code>{
+  _id: ObjectId('6b186df0396d287512cebea4'),
+  numT: 'T1',
+  type: 'lotissement',
+  prix: 1490534,
+  titre_foncier: 'TF-10001',
+  cin: 'P7',
+  adresse: 'Lot 1, Tanger',
+  superficie: 317,
+  notaire: { NumN: 'N4', nom: 'Squalli', prenom: 'Imane', adresse: '20 boulevard Pasteur, Tanger', tel: '0539100004' }
+}</code></pre>
+<p><strong>5. Notaires qui travaillent à « Rabat », triés par nom croissant (2,5 pts).</strong> Le notaire est répété dans chaque terrain : on regroupe par <code>NumN</code> pour obtenir chaque notaire <strong>une seule fois</strong>, après un filtre sur l'adresse (expression régulière, car la ville est en fin d'adresse).</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>db.terrains.aggregate([</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  { $match: { "notaire.adresse": /Rabat/i } },</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$notaire.NumN", nom: { $first: "$notaire.nom" },</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>              prenom: { $first: "$notaire.prenom" }, adresse: { $first: "$notaire.adresse" } } },</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  { $sort: { nom: 1 } }</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'N3', nom: 'Alaoui', prenom: 'Rachid', adresse: '3 rue Oued Fès, Agdal, Rabat' }
+{ _id: 'N5', nom: 'Bennis', prenom: 'Hamza', adresse: '8 avenue Fal Ould Oumeir, Rabat' }
+{ _id: 'N1', nom: 'Tazi', prenom: 'Ahmed', adresse: '12 avenue Mohammed V, Rabat' }</code></pre>
+<p>Variante plus courte, qui renvoie seulement les noms distincts (déjà triés) : <code>db.terrains.distinct("notaire.nom", { "notaire.adresse": /Rabat/i })</code>.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>db.terrains.distinct("notaire.nom", { "notaire.adresse": /Rabat/i })</span></code></pre></div>
+<pre class="text"><code>'Alaoui'
+'Bennis'
+'Tazi'</code></pre>
+<p><strong>6. Nombre total de terrains pour chaque type (2,5 pts).</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>db.terrains.aggregate([</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$type", nombre_terrains: { $sum: 1 } } },</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  { $sort: { _id: 1 } }</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'agricole', nombre_terrains: 1060 }
+{ _id: 'lotissement', nombre_terrains: 940 }</code></pre>
+<p><strong>7. Prix maximum des terrains agricoles (2 pts).</strong></p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>db.terrains.aggregate([</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  { $match: { type: "agricole" } },</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  { $group: { _id: "$type", prix_max: { $max: "$prix" } } }</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>{ _id: 'agricole', prix_max: 9744035 }</code></pre>
+<p>Vérification avec un tri décroissant : le premier terrain agricole a bien ce prix.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>db.terrains.find({ type: "agricole" }, { _id: 0, numT: 1, prix: 1 }).sort({ prix: -1 }).limit(1)</span></code></pre></div>
+<pre class="text"><code>{ numT: 'T1281', prix: 9744035 }</code></pre>
+<p><strong>8. 1 % des terrains agricoles des propriétaires P1 et P4 (2,5 pts).</strong> On compte d'abord les terrains concernés (<code>$in</code> = CIN P1 <em>ou</em> P4), puis on en tire 1 % au hasard avec <code>$sample</code>. <code>Math.ceil</code> garantit au moins un terrain.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>const filtre = { type: "agricole", cin: { $in: ["P1", "P4"] } };</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>const total = db.terrains.countDocuments(filtre);</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>const taille = Math.ceil(total * 0.01);</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>print("Terrains concernés : " + total + " -&gt; 1 % = " + taille + " terrain(s)");</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>db.terrains.aggregate([</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  { $match: filtre },</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  { $sample: { size: taille } },</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  { $project: { _id: 0, numT: 1, type: 1, cin: 1, prix: 1, superficie: 1 } }</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div>
+<pre class="text"><code>Terrains concernés : 238 -&gt; 1 % = 3 terrain(s)
+{ numT: 'T765', type: 'agricole', prix: 1088963, cin: 'P4', superficie: 18457 }
+{ numT: 'T789', type: 'agricole', prix: 5543406, cin: 'P1', superficie: 27997 }
+{ numT: 'T1639', type: 'agricole', prix: 7035680, cin: 'P1', superficie: 43973 }</code></pre>
+<p><code>$sample</code> choisit des documents au hasard : le résultat change à chaque exécution, mais il y a toujours 1 % du total.</p>
+<p><strong>9. Supprimer l'adresse et le téléphone du notaire N2 (2,5 pts).</strong> Le notaire N2 apparaît dans plusieurs terrains : il faut <code>updateMany</code> (et non <code>updateOne</code>) avec <code>$unset</code> sur les champs imbriqués.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>db.terrains.countDocuments({ "notaire.NumN": "N2" })</span></code></pre></div>
+<pre class="text"><code>444</code></pre>
+<div class="sourceCode" id="cb16"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>db.terrains.updateMany(</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  { "notaire.NumN": "N2" },</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  { $unset: { "notaire.adresse": "", "notaire.tel": "" } }</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<pre class="text"><code>{ acknowledged: true, insertedId: null, matchedCount: 444, modifiedCount: 444, upsertedCount: 0 }</code></pre>
+<div class="sourceCode" id="cb17"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>db.terrains.findOne({ "notaire.NumN": "N2" }, { _id: 0, numT: 1, notaire: 1 })</span></code></pre></div>
+<pre class="text"><code>{ numT: 'T20', notaire: { NumN: 'N2', nom: 'Kettani', prenom: 'Salma' } }</code></pre>
+<div class="sourceCode" id="cb18"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>db.terrains.countDocuments({ "notaire.NumN": "N2", "notaire.tel": { $exists: true } })</span></code></pre></div>
+<pre class="text"><code>0</code></pre>
+<p>0 : plus aucun terrain ne contient l'adresse ou le téléphone du notaire N2 ; les autres notaires sont intacts.</p>
+<h2 id="recapitulatif">Récapitulatif des réponses</h2>
+<table>
+<thead>
+<tr><th>Question</th><th>Requête principale</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td><code>find().sort({ nomsal: 1 })</code></td></tr>
+<tr><td>2</td><td><code>countDocuments({ fonction: "Technicien" })</code></td></tr>
+<tr><td>3</td><td><code>deleteOne({ _id: "s3" })</code></td></tr>
+<tr><td>4</td><td><code>$group</code> par <code>$fonction</code> + <code>$sum: 1</code></td></tr>
+<tr><td>5</td><td><code>$match</code> regex Rabat + <code>$group</code> par notaire + <code>$sort: { nom: 1 }</code></td></tr>
+<tr><td>6</td><td><code>$group</code> par <code>$type</code> + <code>$sum: 1</code></td></tr>
+<tr><td>7</td><td><code>$match</code> agricole + <code>$max: "$prix"</code></td></tr>
+<tr><td>8</td><td><code>countDocuments</code> + <code>$sample: { size: ceil(1 %) }</code></td></tr>
+<tr><td>9</td><td><code>updateMany</code> + <code>$unset</code> sur <code>notaire.adresse</code> et <code>notaire.tel</code></td></tr>
+</tbody>
+</table>

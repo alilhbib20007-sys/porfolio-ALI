@@ -1,0 +1,47 @@
+Résultats mongosh (MongoDB 8.0) - base quickannonces
+
+// db.annonces_validees.find({ ville: "Tanger" }, { _id: 0, annonce_id: 1, titre: 1, prix: 1 }).sort({ prix: -1 }).limit(5)
+{ annonce_id: 117, prix: 12970, titre: 'Scooter' }
+{ annonce_id: 78, prix: 12770, titre: 'Scooter' }
+{ annonce_id: 59, prix: 12430, titre: 'Scooter' }
+{ annonce_id: 61, prix: 8710, titre: 'Scooter' }
+{ annonce_id: 93, prix: 6610, titre: 'iPhone 13' }
+
+// db.annonces_validees.countDocuments({ ville: "Tanger" })
+20
+
+// db.annonces_validees.countDocuments({ prix: { $gt: 3000 } })
+64
+
+// db.annonces_validees.find({ categorie: "Informatique" }, { _id: 0, titre: 1, ville: 1, prix: 1 }).limit(4)
+{ prix: 2000, titre: 'Écran 27 pouces', ville: 'Fès' }
+{ prix: 2410, titre: 'Écran 27 pouces', ville: 'Casablanca' }
+{ prix: 8970, titre: 'PC Portable HP', ville: 'Marrakech' }
+{ prix: 2070, titre: 'Écran 27 pouces', ville: 'Casablanca' }
+
+// db.annonces_validees.aggregate([
+{ _id: 'Casablanca', total: 34 }
+{ _id: 'Rabat', total: 28 }
+{ _id: 'Tanger', total: 20 }
+{ _id: 'Marrakech', total: 19 }
+{ _id: 'Fès', total: 18 }
+{ _id: 'Tétouan', total: 11 }
+
+// db.annonces_validees.aggregate([
+{ _id: 'Tanger', prix_moyen: 5102 }
+{ _id: 'Marrakech', prix_moyen: 4298 }
+{ _id: 'Casablanca', prix_moyen: 4022 }
+{ _id: 'Tétouan', prix_moyen: 3651 }
+{ _id: 'Rabat', prix_moyen: 2960 }
+{ _id: 'Fès', prix_moyen: 2293 }
+
+// db.annonces_validees.aggregate([
+{ _id: 'Maison', total: 31 }
+{ _id: 'Téléphonie', total: 26 }
+{ _id: 'Informatique', total: 26 }
+{ _id: 'Mode', total: 24 }
+{ _id: 'Véhicules', total: 23 }
+
+// db.annonces_validees.getIndexes().map(i => ({ name: i.name, key: i.key, unique: i.unique ?? false }))
+{ name: '_id_', key: { _id: 1 }, unique: false }
+{ name: 'annonce_id_unique', key: { annonce_id: 1 }, unique: true }

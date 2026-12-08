@@ -100,8 +100,8 @@ return [
         'id'          => 'm203',
         'code'        => 'M203',
         'titre'       => 'Gestion des données',
-        'sous_titre'  => 'SQL : requêtes, calculs, optimisation et sécurité',
-        'description' => "Concevoir et exploiter une base de données relationnelle MySQL : jointures, agrégations, fonctions SQL, sous-requêtes, index, vues et droits d'accès, sur un serveur distant hébergé sur Aiven.",
+        'sous_titre'  => 'Axes 1 et 2 : SQL fondamental et avancé (MySQL)',
+        'description' => "Concevoir et exploiter une base de données relationnelle MySQL : jointures, agrégations, sous-requêtes, index, vues, droits d'accès, procédures et fonctions stockées, curseurs et triggers, jusqu'aux sujets d'examen de fin de formation. La partie NoSQL (axe 3) est juste en dessous.",
         'sections'    => [
             [
                 'badge'  => 'Atelier 1',
@@ -158,14 +158,23 @@ return [
                     ['titre' => 'Résultats MySQL', 'liens' => [['texte' => 'Ateliers 5, 6, 7', 'url' => '/files/m203/ateliers-5-6-7-resultats.txt']]],
                 ],
             ],
+            [
+                'badge'  => 'Atelier 8',
+                'titre'  => 'Examen de fin de formation SQL : FORMACTIVE',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 8', 'liens' => [['texte' => 'Voir exercice', 'page' => 'm203-atelier-8-eff-formactive']]],
+                    ['titre' => 'Script SQL', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/m203/atelier8-formactive.sql']]],
+                    ['titre' => 'Résultats MySQL', 'liens' => [['texte' => 'Voir les résultats', 'url' => '/files/m203/atelier8-formactive-resultats.txt']]],
+                ],
+            ],
         ],
     ],
     [
         'id'          => 'nosql',
         'code'        => 'NoSQL',
         'titre'       => 'Bases de données NoSQL : MongoDB',
-        'sous_titre'  => 'Documents, collections, tableaux et upsert',
-        'description' => "Stocker et manipuler des documents JSON avec MongoDB : création de collections, import de données Mockaroo, recherches, mises à jour, suppressions, upsert et opérateurs de tableaux, testés avec mongosh.",
+        'sous_titre'  => 'M203 · Axe 3 : documents, agrégations, sécurité, Python et Atlas',
+        'description' => "Stocker et manipuler des documents JSON avec MongoDB : CRUD, upsert, tableaux, pipelines d'agrégation, index textuel, vues, rôles, import / export, puis applications Python (Tkinter, pandas) et intégration PHP dans QuickAnnonces. Chaque requête est testée avec mongosh.",
         'sections'    => [
             [
                 'badge'  => 'Atelier 1',
@@ -190,6 +199,56 @@ return [
                 'cartes' => [
                     ['titre' => 'Séance atelier 3', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-3-tableaux']]],
                     ['titre' => 'Script mongosh', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/nosql/atelier3.js']]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 4',
+                'titre'  => 'Requêtes avancées et agrégations : système de vente',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 4', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-4-agregations']]],
+                    ['titre' => 'Script mongosh', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/nosql/atelier4.js']]],
+                    ['titre' => 'Résultats mongosh', 'liens' => [['texte' => 'Voir les résultats', 'url' => '/files/nosql/atelier4-resultats.txt']]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 5',
+                'titre'  => 'Index textuel, vues, utilisateurs et import / export',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 5', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-5-index-vues-utilisateurs']]],
+                    ['titre' => 'Script mongosh', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/nosql/atelier5.js']]],
+                    ['titre' => 'Fichiers exportés', 'liens' => [
+                        ['texte' => 'produits.json', 'url' => '/files/nosql/atelier5-produits.json'],
+                        ['texte' => 'produits.csv', 'url' => '/files/nosql/atelier5-produits.csv'],
+                    ]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 6',
+                'titre'  => 'Application Python Tkinter + MongoDB Atlas et tableau de bord',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 6', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-6-python-tkinter']]],
+                    ['titre' => 'Challenge final', 'liens' => [['texte' => 'challenge_app.py', 'url' => '/files/nosql/atelier6/challenge_app.py']]],
+                    ['titre' => 'Exports', 'liens' => [
+                        ['texte' => 'Excel', 'url' => '/files/nosql/atelier6/export-stagiaires.xlsx'],
+                        ['texte' => 'PDF', 'url' => '/files/nosql/atelier6/export-stagiaires.pdf'],
+                    ]],
+                ],
+            ],
+            [
+                'badge'  => 'Atelier 7',
+                'titre'  => 'EFF : gestion des données NoSQL (salariés et terrains)',
+                'cartes' => [
+                    ['titre' => 'Séance atelier 7', 'liens' => [['texte' => 'Voir exercice', 'page' => 'nosql-atelier-7-eff']]],
+                    ['titre' => 'Script mongosh', 'liens' => [['texte' => 'Voir le script', 'url' => '/files/nosql/atelier7.js']]],
+                ],
+            ],
+            [
+                'badge'  => 'Sprint 5',
+                'titre'  => 'QuickAnnonces : PHP + MongoDB Atlas et analyse Python',
+                'cartes' => [
+                    ['titre' => 'Sprint QuickAnnonces', 'liens' => [['texte' => 'Voir le sprint', 'page' => 'nosql-sprint-quickannonces']]],
+                    ['titre' => 'Analyse Python', 'liens' => [['texte' => 'analyse_annonces.py', 'url' => '/files/nosql/quickannonces/analyse_annonces.py']]],
+                    ['titre' => 'Rapport', 'liens' => [['texte' => 'rapport_annonces_ville.csv', 'url' => '/files/nosql/quickannonces/rapport_annonces_ville.csv']]],
                 ],
             ],
         ],

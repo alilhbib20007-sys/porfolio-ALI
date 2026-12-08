@@ -1,0 +1,205 @@
+Résultats mongosh (MongoDB 8.0) - base vente_db
+
+// db.clients.drop(); db.produits.drop(); db.commandes.drop();
+
+
+// db.clients.insertMany([
+{
+  acknowledged: true,
+  insertedIds: { '0': 1, '1': 2, '2': 3, '3': 4, '4': 5 },
+  help: [Function (anonymous)] Help
+}
+
+// db.produits.insertMany([
+{
+  acknowledged: true,
+  insertedIds: { '0': 101, '1': 102, '2': 103, '3': 104, '4': 105 },
+  help: [Function (anonymous)] Help
+}
+
+// db.commandes.insertMany([
+{
+  acknowledged: true,
+  insertedIds: { '0': 1001, '1': 1002, '2': 1003, '3': 1004, '4': 1005, '5': 1006 },
+  help: [Function (anonymous)] Help
+}
+
+// db.commandes.find({ statut: "Livrée" }, { client_id: 1, date: 1, statut: 1 })
+{ _id: 1001, client_id: 1, date: ISODate('2026-11-10T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1003, client_id: 1, date: ISODate('2026-11-15T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1005, client_id: 4, date: ISODate('2026-11-20T00:00:00.000Z'), statut: 'Livrée' }
+
+// db.commandes.find(
+{ _id: 1001, client_id: 1, statut: 'Livrée' }
+{ _id: 1002, client_id: 2, statut: 'En cours' }
+{ _id: 1004, client_id: 3, statut: 'Annulée' }
+{ _id: 1006, client_id: 5, statut: 'En cours' }
+
+// db.commandes.find({ client_id: 1 }, { date: 1, statut: 1 })
+{ _id: 1001, date: ISODate('2026-11-10T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1003, date: ISODate('2026-11-15T00:00:00.000Z'), statut: 'Livrée' }
+
+// db.commandes.find({ "produits.prix": { $gt: 2000 } }, { "produits.nom": 1, "produits.prix": 1 })
+{ _id: 1001, produits: [ { nom: 'Laptop', prix: 8500 }, { nom: 'Souris', prix: 250 } ] }
+{ _id: 1002, produits: [ { nom: 'Smartphone', prix: 6000 }, { nom: 'Clavier', prix: 450 } ] }
+{ _id: 1003, produits: [ { nom: 'Écran', prix: 2200 } ] }
+{ _id: 1004, produits: [ { nom: 'Laptop', prix: 8500 } ] }
+{ _id: 1006, produits: [ { nom: 'Smartphone', prix: 6000 } ] }
+
+// db.commandes.find({}, { date: 1, statut: 1 }).sort({ date: -1 })
+{ _id: 1006, date: ISODate('2026-11-22T00:00:00.000Z'), statut: 'En cours' }
+{ _id: 1005, date: ISODate('2026-11-20T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1004, date: ISODate('2026-11-18T00:00:00.000Z'), statut: 'Annulée' }
+{ _id: 1003, date: ISODate('2026-11-15T00:00:00.000Z'), statut: 'Livrée' }
+{ _id: 1002, date: ISODate('2026-11-12T00:00:00.000Z'), statut: 'En cours' }
+{ _id: 1001, date: ISODate('2026-11-10T00:00:00.000Z'), statut: 'Livrée' }
+
+// db.commandes.find({}, { date: 1 }).sort({ _id: 1 }).limit(3)
+{ _id: 1001, date: ISODate('2026-11-10T00:00:00.000Z') }
+{ _id: 1002, date: ISODate('2026-11-12T00:00:00.000Z') }
+{ _id: 1003, date: ISODate('2026-11-15T00:00:00.000Z') }
+
+// db.commandes.find({}, { date: 1 }).sort({ _id: 1 }).skip(3)
+{ _id: 1004, date: ISODate('2026-11-18T00:00:00.000Z') }
+{ _id: 1005, date: ISODate('2026-11-20T00:00:00.000Z') }
+{ _id: 1006, date: ISODate('2026-11-22T00:00:00.000Z') }
+
+// db.commandes.find({ "produits.nom": "Laptop" }, { statut: 1, "produits.nom": 1 })
+{ _id: 1001, statut: 'Livrée', produits: [ { nom: 'Laptop' }, { nom: 'Souris' } ] }
+{ _id: 1004, statut: 'Annulée', produits: [ { nom: 'Laptop' } ] }
+
+// db.commandes.find({ "produits.1": { $exists: true } }, { "produits.nom": 1 })
+{ _id: 1001, produits: [ { nom: 'Laptop' }, { nom: 'Souris' } ] }
+{ _id: 1002, produits: [ { nom: 'Smartphone' }, { nom: 'Clavier' } ] }
+{ _id: 1005, produits: [ { nom: 'Souris' }, { nom: 'Clavier' } ] }
+
+// db.commandes.find(
+{ _id: 1003, produits: [ { produit_id: 105, nom: 'Écran', prix: 2200, quantite: 2 } ] }
+{ _id: 1006, produits: [ { produit_id: 104, nom: 'Smartphone', prix: 6000, quantite: 2 } ] }
+
+// db.commandes.aggregate([
+{ _id: 1001, client_id: 1, date: ISODate('2026-11-10T00:00:00.000Z') }
+{ _id: 1003, client_id: 1, date: ISODate('2026-11-15T00:00:00.000Z') }
+{ _id: 1005, client_id: 4, date: ISODate('2026-11-20T00:00:00.000Z') }
+
+// db.commandes.aggregate([
+{ _id: 1001, client_id: 1, produit: 'Laptop', quantite: 1 }
+{ _id: 1001, client_id: 1, produit: 'Souris', quantite: 2 }
+{ _id: 1002, client_id: 2, produit: 'Smartphone', quantite: 1 }
+{ _id: 1002, client_id: 2, produit: 'Clavier', quantite: 1 }
+{ _id: 1003, client_id: 1, produit: 'Écran', quantite: 2 }
+{ _id: 1004, client_id: 3, produit: 'Laptop', quantite: 1 }
+{ _id: 1005, client_id: 4, produit: 'Souris', quantite: 3 }
+{ _id: 1005, client_id: 4, produit: 'Clavier', quantite: 2 }
+{ _id: 1006, client_id: 5, produit: 'Smartphone', quantite: 2 }
+
+// db.commandes.aggregate([
+{ _id: 1, nb_commandes: 2 }
+{ _id: 2, nb_commandes: 1 }
+{ _id: 3, nb_commandes: 1 }
+{ _id: 4, nb_commandes: 1 }
+{ _id: 5, nb_commandes: 1 }
+
+// db.commandes.aggregate([
+{ _id: 'Livrée', nb_commandes: 3 }
+{ _id: 'En cours', nb_commandes: 2 }
+{ _id: 'Annulée', nb_commandes: 1 }
+
+// db.commandes.aggregate([
+{ _id: 1001, montant_total: 9000 }
+{ _id: 1002, montant_total: 6450 }
+{ _id: 1003, montant_total: 4400 }
+{ _id: 1004, montant_total: 8500 }
+{ _id: 1005, montant_total: 1650 }
+{ _id: 1006, montant_total: 12000 }
+
+// db.commandes.aggregate([
+{ _id: 'Smartphone', chiffre_affaires: 18000, quantite_vendue: 3 }
+{ _id: 'Laptop', chiffre_affaires: 8500, quantite_vendue: 1 }
+{ _id: 'Écran', chiffre_affaires: 4400, quantite_vendue: 2 }
+{ _id: 'Clavier', chiffre_affaires: 1350, quantite_vendue: 3 }
+{ _id: 'Souris', chiffre_affaires: 1250, quantite_vendue: 5 }
+
+// db.commandes.aggregate([
+{ client_id: 1, statut: 'Livrée', commande: 1001, nb_produits: 2 }
+{ client_id: 2, statut: 'En cours', commande: 1002, nb_produits: 2 }
+{ client_id: 1, statut: 'Livrée', commande: 1003, nb_produits: 1 }
+{ client_id: 3, statut: 'Annulée', commande: 1004, nb_produits: 1 }
+{ client_id: 4, statut: 'Livrée', commande: 1005, nb_produits: 2 }
+{ client_id: 5, statut: 'En cours', commande: 1006, nb_produits: 1 }
+
+// db.commandes.aggregate([
+{ _id: 1006, statut: 'En cours', montant: 12000 }
+{ _id: 1001, statut: 'Livrée', montant: 9000 }
+{ _id: 1004, statut: 'Annulée', montant: 8500 }
+{ _id: 1002, statut: 'En cours', montant: 6450 }
+{ _id: 1003, statut: 'Livrée', montant: 4400 }
+{ _id: 1005, statut: 'Livrée', montant: 1650 }
+
+// db.commandes.aggregate([
+{ _id: 1001, statut: 'Livrée', client: { nom: 'Dupont', ville: 'Rabat', email: 'dupont@gmail.com' } }
+{ _id: 1002, statut: 'En cours', client: { nom: 'Martin', ville: 'Casablanca', email: 'martin@gmail.com' } }
+{ _id: 1003, statut: 'Livrée', client: { nom: 'Dupont', ville: 'Rabat', email: 'dupont@gmail.com' } }
+{ _id: 1004, statut: 'Annulée', client: { nom: 'Durand', ville: 'Rabat', email: 'durand@gmail.com' } }
+{ _id: 1005, statut: 'Livrée', client: { nom: 'Bernard', ville: 'Marrakech', email: 'bernard@gmail.com' } }
+{ _id: 1006, statut: 'En cours', client: { nom: 'Ali', ville: 'Casablanca', email: 'ali@gmail.com' } }
+
+// db.commandes.countDocuments({ statut: "Livrée" })
+3
+
+// db.commandes.aggregate([
+{ ca_livre: 15050 }
+
+// db.commandes.aggregate([
+{ _id: 'Casablanca', chiffre_affaires: 18450 }
+{ _id: 'Rabat', chiffre_affaires: 13400 }
+{ _id: 'Marrakech', chiffre_affaires: 1650 }
+
+// db.commandes.aggregate([
+{ _id: 'Souris', quantite_vendue: 5 }
+{ _id: 'Clavier', quantite_vendue: 3 }
+{ _id: 'Smartphone', quantite_vendue: 3 }
+
+// db.commandes.aggregate([
+{ nb_commandes: 2, client_id: 1, nom: 'Dupont' }
+
+// db.commandes.aggregate([
+{ statut: 'Livrée', numero: 1001, date: '2026-11-10', client: 'Dupont', ville: 'Rabat', montant_total: 9000 }
+{
+  statut: 'En cours',
+  numero: 1002,
+  date: '2026-11-12',
+  client: 'Martin',
+  ville: 'Casablanca',
+  montant_total: 6450
+}
+{ statut: 'Livrée', numero: 1003, date: '2026-11-15', client: 'Dupont', ville: 'Rabat', montant_total: 4400 }
+{ statut: 'Annulée', numero: 1004, date: '2026-11-18', client: 'Durand', ville: 'Rabat', montant_total: 8500 }
+{
+  statut: 'Livrée',
+  numero: 1005,
+  date: '2026-11-20',
+  client: 'Bernard',
+  ville: 'Marrakech',
+  montant_total: 1650
+}
+{
+  statut: 'En cours',
+  numero: 1006,
+  date: '2026-11-22',
+  client: 'Ali',
+  ville: 'Casablanca',
+  montant_total: 12000
+}
+
+// db.tableau_ventes.drop();
+
+
+// db.createView("tableau_ventes", "commandes", [
+{ ok: 1 }
+
+// db.tableau_ventes.find({ montant_total: { $gt: 5000 } }).sort({ montant_total: -1 })
+{ statut: 'En cours', numero: 1006, client: 'Ali', ville: 'Casablanca', montant_total: 12000 }
+{ statut: 'Livrée', numero: 1001, client: 'Dupont', ville: 'Rabat', montant_total: 9000 }
+{ statut: 'Annulée', numero: 1004, client: 'Durand', ville: 'Rabat', montant_total: 8500 }
+{ statut: 'En cours', numero: 1002, client: 'Martin', ville: 'Casablanca', montant_total: 6450 }

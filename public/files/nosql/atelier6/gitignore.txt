@@ -1,0 +1,6 @@
+# a renommer en .gitignore
+config.py
+__pycache__/
+*.xlsx
+*.pdf
+.venv/

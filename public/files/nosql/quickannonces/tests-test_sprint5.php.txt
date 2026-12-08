@@ -1,0 +1,71 @@
+<?php
+// Test de bout en bout : MySQL (annonces en attente) -> validation -> MongoDB.
+// php tests/test_sprint5.php   (variables DB_* et MONGODB_URI definies)
+require_once __DIR__ . '/../includes/validation.php';
+
+$pdo = db();
+$pdo->exec("DROP TABLE IF EXISTS annonces, categories, users");
+$pdo->exec("CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, nom VARCHAR(80) NOT NULL, email VARCHAR(150) UNIQUE NOT NULL)");
+$pdo->exec("CREATE TABLE categories (id INT AUTO_INCREMENT PRIMARY KEY, nom VARCHAR(60) UNIQUE NOT NULL)");
+$pdo->exec("CREATE TABLE annonces (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    titre VARCHAR(120) NOT NULL, description TEXT, prix DECIMAL(10,2) NOT NULL, ville VARCHAR(60) NOT NULL,
+    categorie_id INT NOT NULL, user_id INT NOT NULL,
+    statut ENUM('en_attente','validee','refusee') NOT NULL DEFAULT 'en_attente',
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP, date_validation DATETIME NULL,
+    FOREIGN KEY (categorie_id) REFERENCES categories(id), FOREIGN KEY (user_id) REFERENCES users(id))");
+
+$vendeurs = ['Ali', 'Sara', 'Youssef', 'Imane', 'Omar', 'Hiba', 'Mehdi', 'Salma', 'Anas', 'Kawtar'];
+foreach ($vendeurs as $v) {
+    $pdo->prepare('INSERT INTO users (nom, email) VALUES (?, ?)')->execute([$v, strtolower($v) . '@test.com']);
+}
+$cats = ['Informatique' => [['PC Portable HP', 2500, 9000], ['Écran 27 pouces', 900, 3000], ['Imprimante', 400, 1800]],
+         'Téléphonie'   => [['iPhone 13', 3500, 7000], ['Samsung Galaxy', 1500, 6000]],
+         'Maison'       => [['Canapé', 1200, 6000], ['Réfrigérateur', 1800, 5500], ['Table à manger', 600, 2500]],
+         'Véhicules'    => [['Vélo électrique', 3000, 9000], ['Scooter', 6000, 15000]],
+         'Mode'         => [['Veste en cuir', 300, 1500], ['Montre', 250, 3000]]];
+foreach (array_keys($cats) as $c) {
+    $pdo->prepare('INSERT INTO categories (nom) VALUES (?)')->execute([$c]);
+}
+$villes = ['Casablanca' => 30, 'Rabat' => 22, 'Tanger' => 20, 'Marrakech' => 14, 'Fès' => 8, 'Tétouan' => 6];
+$tirage = [];
+foreach ($villes as $v => $poids) { $tirage = array_merge($tirage, array_fill(0, $poids, $v)); }
+
+mt_srand(5);
+$ins = $pdo->prepare('INSERT INTO annonces (titre, prix, ville, categorie_id, user_id) VALUES (?, ?, ?, ?, ?)');
+$noms = array_keys($cats);
+for ($i = 1; $i <= 140; $i++) {
+    $ci = mt_rand(0, count($noms) - 1);
+    [$titre, $min, $max] = $cats[$noms[$ci]][mt_rand(0, count($cats[$noms[$ci]]) - 1)];
+    $ins->execute([$titre, round(mt_rand($min, $max), -1), $tirage[mt_rand(0, count($tirage) - 1)], $ci + 1, mt_rand(1, 10)]);
+}
+
+// collection vide + index unique
+mongo_manager()->executeCommand(mongo_db(), new MongoDB\Driver\Command(['drop' => 'annonces_validees']));
+mongo_creer_index();
+echo "Ping MongoDB : " . (mongo_ping() ? 'OK' : 'KO') . PHP_EOL;
+echo "Annonces dans MySQL : " . $pdo->query('SELECT COUNT(*) FROM annonces')->fetchColumn() . " (en_attente)\n";
+
+// l'administrateur refuse 10 annonces et valide les 130 autres
+$pdo->exec("UPDATE annonces SET statut = 'refusee' WHERE id % 14 = 0");
+$ok = 0;
+foreach ($pdo->query("SELECT id FROM annonces WHERE statut = 'en_attente' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+    $r = valider_annonce($pdo, (int) $id);
+    if ($ok++ < 2) {
+        echo "Validation n°$id : {$r['annonce']['titre']} ({$r['annonce']['ville']}, {$r['annonce']['prix']} DH) -> {$r['mongodb']}\n";
+    }
+}
+echo "... $ok annonces validées\n";
+
+// double validation : aucun doublon grace a l'upsert sur annonce_id
+$r = valider_annonce($pdo, 1);
+echo "Deuxième validation de l'annonce 1 -> {$r['mongodb']}\n";
+try {
+    valider_annonce($pdo, 14);
+} catch (InvalidArgumentException $e) {
+    echo "Annonce 14 (refusée) -> " . $e->getMessage() . "\n";
+}
+
+$mysql = $pdo->query("SELECT statut, COUNT(*) n FROM annonces GROUP BY statut ORDER BY statut")->fetchAll();
+echo "MySQL : " . implode(', ', array_map(fn($l) => "{$l['statut']} = {$l['n']}", $mysql)) . "\n";
+echo "MongoDB annonces_validees : " . mongo_compter() . " documents, annonce_id = 1 : " . mongo_compter(['annonce_id' => 1]) . " document\n";

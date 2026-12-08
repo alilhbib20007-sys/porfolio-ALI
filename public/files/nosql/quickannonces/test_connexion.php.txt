@@ -1,0 +1,12 @@
+<?php
+// Etape 2.6 : tester la connexion PHP -> MongoDB Atlas (a supprimer apres le test).
+require_once __DIR__ . '/config/mongodb.php';
+header('Content-Type: text/plain; charset=utf-8');
+try {
+    echo mongo_ping() ? "Connexion MongoDB OK\n" : "Ping refusé\n";
+    echo 'Base : ' . mongo_db() . ' – annonces validées : ' . mongo_compter() . "\n";
+} catch (Throwable $e) {
+    http_response_code(500);
+    echo "Connexion impossible (voir les logs Vercel).\n";
+    error_log($e->getMessage());
+}
